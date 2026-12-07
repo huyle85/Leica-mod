@@ -78,28 +78,24 @@ object LutShaderProgram {
         }
     """
 
-    const val FRAGMENT_SHADER_OES = """
-        #extension GL_OES_EGL_image_external : require
-        precision mediump float;
-        varying vec2 vTexCoord;
-        uniform samplerExternalOES sTexture;
-        $SHARED_COLOR_GRADE_GLSL
-        void main() {
-            vec4 src = texture2D(sTexture, vTexCoord);
-            gl_FragColor = vec4(applyColorGrade(src.rgb), src.a);
-        }
-    """
+    const val FRAGMENT_SHADER_OES = """#extension GL_OES_EGL_image_external : require
+precision mediump float;
+varying vec2 vTexCoord;
+uniform samplerExternalOES sTexture;
+$SHARED_COLOR_GRADE_GLSL
+void main() {
+    vec4 src = texture2D(sTexture, vTexCoord);
+    gl_FragColor = vec4(applyColorGrade(src.rgb), src.a);
+}"""
 
-    const val FRAGMENT_SHADER_2D = """
-        precision mediump float;
-        varying vec2 vTexCoord;
-        uniform sampler2D sTexture;
-        $SHARED_COLOR_GRADE_GLSL
-        void main() {
-            vec4 src = texture2D(sTexture, vTexCoord);
-            gl_FragColor = vec4(applyColorGrade(src.rgb), src.a);
-        }
-    """
+    const val FRAGMENT_SHADER_2D = """precision mediump float;
+varying vec2 vTexCoord;
+uniform sampler2D sTexture;
+$SHARED_COLOR_GRADE_GLSL
+void main() {
+    vec4 src = texture2D(sTexture, vTexCoord);
+    gl_FragColor = vec4(applyColorGrade(src.rgb), src.a);
+}"""
 
     fun compileProgram(vertexSource: String, fragmentSource: String): Int {
         val vShader = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource)

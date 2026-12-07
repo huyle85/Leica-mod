@@ -1,12 +1,16 @@
 package com.leicamod.camera.ui.camera
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -87,21 +91,23 @@ fun CameraScreen(
     val preferences = remember { LeicaPreferences(context) }
 
     var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
+        mutableStateOf(hasCameraPermissionGranted(context))
     }
+    var hasAskedPermission by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        hasCameraPermission = granted
+        hasAskedPermission = true
+        hasCameraPermission = granted || hasCameraPermissionGranted(context)
     }
 
     LaunchedEffect(Unit) {
         viewModel.updateLeicaFrameSettings(preferences.loadFrameSettings())
-        if (!hasCameraPermission) {
+        val grantedNow = hasCameraPermissionGranted(context)
+        hasCameraPermission = grantedNow
+        if (!grantedNow) {
+            hasAskedPermission = true
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
         viewModel.updateLatestGalleryUri(MediaStoreSaver.findLatestPhotoUri(context))
@@ -121,7 +127,15 @@ fun CameraScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> glCameraView.onResume()
+                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> {
+                    val grantedNow = hasCameraPermissionGranted(context)
+                    if (grantedNow != hasCameraPermission) {
+                        hasCameraPermission = grantedNow
+                    }
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        glCameraView.onResume()
+                    }
+                }
                 Lifecycle.Event.ON_PAUSE -> glCameraView.onPause()
                 else -> Unit
             }
@@ -240,7 +254,30 @@ fun CameraScreen(
                     )
                 } else {
                     CameraPermissionPrompt(
-                        onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        onRequestPermission = {
+                            val grantedNow = hasCameraPermissionGranted(context)
+                            if (grantedNow) {
+                                hasCameraPermission = true
+                            } else {
+                                val activity = context.findActivity()
+                                val canShowDialog = activity == null ||
+                                    !hasAskedPermission ||
+                                    ActivityCompat.shouldShowRequestPermissionRationale(
+                                        activity,
+                                        Manifest.permission.CAMERA
+                                    )
+                                if (canShowDialog) {
+                                    hasAskedPermission = true
+                                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                                } else {
+                                    val intent = Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", context.packageName, null)
+                                    )
+                                    context.startActivity(intent)
+                                }
+                            }
+                        },
                         onOpenAppSettings = {
                             val intent = Intent(
                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -498,4 +535,14 @@ private fun CameraPermissionPrompt(
             modifier = Modifier.clickable(onClick = onOpenAppSettings).padding(6.dp)
         )
     }
+}
+
+private fun hasCameraPermissionGranted(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+        PackageManager.PERMISSION_GRANTED
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

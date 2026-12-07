@@ -73,6 +73,7 @@ private class GlLutCameraRenderer(
 
     private val colorStateRef = AtomicReference(ColorAdjustmentState())
     private val pendingRequestRef = AtomicReference<SurfaceRequest?>(null)
+    private val activeRequestRef = AtomicReference<SurfaceRequest?>(null)
     private var activeSurface: Surface? = null
 
     private var surfaceTexture: SurfaceTexture? = null
@@ -121,6 +122,7 @@ private class GlLutCameraRenderer(
     private fun provideToRequest(request: SurfaceRequest, st: SurfaceTexture) {
         val executor = ContextCompat.getMainExecutor(context)
         executor.execute {
+            activeRequestRef.set(request)
             st.setDefaultBufferSize(request.resolution.width, request.resolution.height)
             val surface = Surface(st)
             activeSurface?.release()
@@ -128,6 +130,7 @@ private class GlLutCameraRenderer(
             request.provideSurface(surface, executor) {
                 surface.release()
                 if (activeSurface === surface) activeSurface = null
+                activeRequestRef.compareAndSet(request, null)
             }
         }
     }
@@ -171,14 +174,18 @@ private class GlLutCameraRenderer(
         loadedLutId = null
         ensureLutUploaded(colorStateRef.get().lutId)
 
+        surfaceTexture?.release()
         val st = SurfaceTexture(oesTextureId)
         st.setOnFrameAvailableListener {
             onFrameNeedsRender()
         }
         surfaceTexture = st
 
-        pendingRequestRef.getAndSet(null)?.let { req ->
-            provideToRequest(req, st)
+        val pending = pendingRequestRef.getAndSet(null)
+        if (pending != null) {
+            provideToRequest(pending, st)
+        } else {
+            activeRequestRef.getAndSet(null)?.invalidate()
         }
     }
 
