@@ -24,7 +24,7 @@ import kotlin.math.sin
 fun FlashUltraIcon(
     flashMode: FlashMode,
     modifier: Modifier = Modifier,
-    size: Dp = 20.dp
+    size: Dp = 19.dp
 ) {
     val tint = when (flashMode) {
         FlashMode.OFF -> UltraColors.TextSecondary
@@ -61,7 +61,6 @@ fun FlashUltraIcon(
                 cap = StrokeCap.Round
             )
         } else if (flashMode == FlashMode.AUTO) {
-            // Small 'A' badge in bottom-right corner
             val ax = w * 0.78f
             val ay = h * 0.84f
             val aw = w * 0.13f
@@ -80,10 +79,40 @@ fun FlashUltraIcon(
 }
 
 @Composable
+fun ChevronDrawerIcon(
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    tint: Color = UltraColors.TextPrimary
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = w * 0.12f
+        val path = Path().apply {
+            if (expanded) {
+                moveTo(w * 0.22f, h * 0.65f)
+                lineTo(w * 0.50f, h * 0.35f)
+                lineTo(w * 0.78f, h * 0.65f)
+            } else {
+                moveTo(w * 0.22f, h * 0.38f)
+                lineTo(w * 0.50f, h * 0.68f)
+                lineTo(w * 0.78f, h * 0.38f)
+            }
+        }
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
+}
+
+@Composable
 fun GridLevelUltraIcon(
     active: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = 20.dp
+    size: Dp = 19.dp
 ) {
     val tint = if (active) UltraColors.TextPrimary else UltraColors.TextSecondary
     Canvas(modifier = modifier.size(size)) {
@@ -101,8 +130,8 @@ fun GridLevelUltraIcon(
 
         if (active) {
             drawCircle(
-                color = UltraColors.LeicaRed,
-                radius = w * 0.075f,
+                color = UltraColors.LeicaAmber,
+                radius = w * 0.07f,
                 center = Offset(w * 0.85f, h * 0.16f)
             )
         }
@@ -112,7 +141,7 @@ fun GridLevelUltraIcon(
 @Composable
 fun SettingsUltraIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 20.dp,
+    size: Dp = 19.dp,
     tint: Color = UltraColors.TextPrimary
 ) {
     Canvas(modifier = modifier.size(size)) {
@@ -124,20 +153,20 @@ fun SettingsUltraIcon(
 
         drawCircle(
             color = tint,
-            radius = w * 0.20f,
+            radius = w * 0.19f,
             center = Offset(cx, cy),
             style = Stroke(width = stroke)
         )
         drawCircle(
             color = tint,
-            radius = w * 0.34f,
+            radius = w * 0.33f,
             center = Offset(cx, cy),
             style = Stroke(width = stroke * 0.85f)
         )
         for (i in 0 until 6) {
             val angle = i * PI / 3.0
-            val sx = cx + cos(angle).toFloat() * (w * 0.34f)
-            val sy = cy + sin(angle).toFloat() * (w * 0.34f)
+            val sx = cx + cos(angle).toFloat() * (w * 0.33f)
+            val sy = cy + sin(angle).toFloat() * (w * 0.33f)
             val ex = cx + cos(angle).toFloat() * (w * 0.44f)
             val ey = cy + sin(angle).toFloat() * (w * 0.44f)
             drawLine(tint, Offset(sx, sy), Offset(ex, ey), stroke, StrokeCap.Round)
@@ -148,7 +177,7 @@ fun SettingsUltraIcon(
 @Composable
 fun FlipCameraUltraIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 22.dp,
+    size: Dp = 20.dp,
     tint: Color = UltraColors.TextPrimary
 ) {
     Canvas(modifier = modifier.size(size)) {
@@ -174,7 +203,6 @@ fun FlipCameraUltraIcon(
             size = Size(w * 0.72f, h * 0.72f),
             style = Stroke(width = stroke, cap = StrokeCap.Round)
         )
-        // Arrowheads
         drawLine(tint, Offset(w * 0.78f, h * 0.28f), Offset(w * 0.83f, h * 0.16f), stroke, StrokeCap.Round)
         drawLine(tint, Offset(w * 0.78f, h * 0.28f), Offset(w * 0.66f, h * 0.26f), stroke, StrokeCap.Round)
 
@@ -183,41 +211,41 @@ fun FlipCameraUltraIcon(
 
         drawCircle(
             color = tint,
-            radius = w * 0.08f,
+            radius = w * 0.075f,
             center = Offset(w * 0.5f, h * 0.5f)
         )
     }
 }
 
 @Composable
-fun LeicaFrameBadgeIcon(
+fun LeicaStampUltraIcon(
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = 18.dp
+    size: Dp = 21.dp
 ) {
     val border = if (enabled) UltraColors.TextPrimary else UltraColors.TextMuted
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val stroke = w * 0.09f
+        val stroke = w * 0.068f
         drawRoundRect(
             color = border,
-            topLeft = Offset(w * 0.12f, h * 0.14f),
-            size = Size(w * 0.76f, h * 0.72f),
+            topLeft = Offset(w * 0.14f, h * 0.12f),
+            size = Size(w * 0.72f, h * 0.76f),
             cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
             style = Stroke(width = stroke)
         )
-        drawLine(
+        // Bottom white bar representing the Leica watermark plate
+        drawRect(
             color = border,
-            start = Offset(w * 0.14f, h * 0.68f),
-            end = Offset(w * 0.86f, h * 0.68f),
-            strokeWidth = stroke
+            topLeft = Offset(w * 0.15f, h * 0.66f),
+            size = Size(w * 0.70f, h * 0.21f)
         )
         if (enabled) {
             drawCircle(
                 color = UltraColors.LeicaRed,
-                radius = w * 0.08f,
-                center = Offset(w * 0.72f, h * 0.77f)
+                radius = w * 0.07f,
+                center = Offset(w * 0.73f, h * 0.765f)
             )
         }
     }
@@ -231,7 +259,7 @@ fun LutUltraIcon(
     size: Dp = 19.dp
 ) {
     val tint = when {
-        isPanelOpen -> UltraColors.LeicaRed
+        isPanelOpen -> UltraColors.LeicaAmber
         hasActiveLut -> UltraColors.LeicaAmber
         else -> UltraColors.TextPrimary
     }
@@ -241,7 +269,6 @@ fun LutUltraIcon(
         val stroke = w * 0.068f
         val r = w * 0.21f
 
-        // Minimalist overlapping color rings (Xiaomi filter / LUT icon)
         drawCircle(
             color = tint,
             radius = r,
@@ -262,10 +289,36 @@ fun LutUltraIcon(
         )
         if (hasActiveLut || isPanelOpen) {
             drawCircle(
-                color = if (isPanelOpen) UltraColors.LeicaRed else UltraColors.LeicaAmber,
+                color = UltraColors.LeicaAmber,
                 radius = w * 0.075f,
                 center = Offset(w * 0.85f, h * 0.16f)
             )
         }
+    }
+}
+
+@Composable
+fun ResetCircularUltraIcon(
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp
+) {
+    val tint = if (active) UltraColors.LeicaAmber else UltraColors.TextSecondary
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = w * 0.085f
+        drawArc(
+            color = tint,
+            startAngle = -55f,
+            sweepAngle = 295f,
+            useCenter = false,
+            topLeft = Offset(w * 0.16f, h * 0.16f),
+            size = Size(w * 0.68f, h * 0.68f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round)
+        )
+        // Arrowhead at top-left
+        drawLine(tint, Offset(w * 0.25f, h * 0.22f), Offset(w * 0.22f, h * 0.42f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.25f, h * 0.22f), Offset(w * 0.44f, h * 0.27f), stroke, StrokeCap.Round)
     }
 }

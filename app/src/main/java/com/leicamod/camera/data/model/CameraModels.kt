@@ -3,8 +3,8 @@ package com.leicamod.camera.data.model
 import android.net.Uri
 
 enum class CameraMode(val label: String) {
-    PHOTO("Chụp thường"),
-    PRO("Pro")
+    PHOTO("Ảnh"),
+    PRO("Chuyên nghiệp")
 }
 
 enum class AspectRatioMode(val label: String, val widthRatio: Float, val heightRatio: Float) {
@@ -31,16 +31,17 @@ enum class FlashMode(val label: String) {
 }
 
 enum class FocalLensOption(
+    val idleLabel: String,
     val zoomLabel: String,
     val zoomRatio: Float,
     val equivMm: Int
 ) {
-    ULTRA_WIDE("0.6x", 0.6f, 14),
-    MAIN_1X("1x", 1.0f, 24),
-    TELE_2X("2x", 2.0f, 48),
-    TELE_3X("3x", 3.0f, 72),
-    TELE_5X("5x", 5.0f, 120),
-    TELE_10X("10x", 10.0f, 240)
+    ULTRA_WIDE("0.6", "0.6x", 0.6f, 14),
+    MAIN_1X("1", "1x", 1.0f, 24),
+    TELE_2X("2", "2x", 2.0f, 48),
+    TELE_3X("3", "3x", 3.0f, 72),
+    TELE_5X("5", "5x", 5.0f, 120),
+    TELE_10X("10", "10x", 10.0f, 240)
 }
 
 enum class LeicaFrameStyle(val label: String) {
@@ -70,6 +71,8 @@ data class CameraUiState(
     val aspectRatio: AspectRatioMode = AspectRatioMode.RATIO_4_3,
     val flashMode: FlashMode = FlashMode.OFF,
     val showGridAndLevel: Boolean = true,
+    val shutterSoundEnabled: Boolean = true,
+    val isQuickDrawerOpen: Boolean = false,
     val activeLens: FocalLensOption = FocalLensOption.MAIN_1X,
     val availableLenses: List<FocalLensOption> = FocalLensOption.entries,
     val isFrontCamera: Boolean = false,

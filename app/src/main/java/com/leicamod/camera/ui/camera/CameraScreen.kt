@@ -11,7 +11,6 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +24,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -49,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -60,6 +63,7 @@ import com.leicamod.camera.camera.MediaStoreSaver
 import com.leicamod.camera.camera.ShutterFeedbackPlayer
 import com.leicamod.camera.camera.rememberOrientationMonitor
 import com.leicamod.camera.data.model.CameraMode
+import com.leicamod.camera.data.model.LeicaFrameStyle
 import com.leicamod.camera.data.model.LutCatalog
 import com.leicamod.camera.data.model.ProCameraSettings
 import com.leicamod.camera.data.repository.LeicaPreferences
@@ -70,6 +74,7 @@ import com.leicamod.camera.lut.GlLutCameraView
 import com.leicamod.camera.ui.components.BottomShutterDeck
 import com.leicamod.camera.ui.components.LeicaSettingsSheet
 import com.leicamod.camera.ui.components.LutControlsBar
+import com.leicamod.camera.ui.components.LutUltraIcon
 import com.leicamod.camera.ui.components.ModeSelectorBar
 import com.leicamod.camera.ui.components.PhotoPreviewDialog
 import com.leicamod.camera.ui.components.ProControlsBar
@@ -111,6 +116,7 @@ fun CameraScreen(
 
     LaunchedEffect(Unit) {
         viewModel.updateLeicaFrameSettings(preferences.loadFrameSettings())
+        viewModel.setShutterSoundEnabled(preferences.loadShutterSoundEnabled())
         val grantedNow = hasCameraPermissionGranted(context)
         hasCameraPermission = grantedNow
         if (!grantedNow) {
@@ -217,13 +223,19 @@ fun CameraScreen(
             aspectRatio = state.aspectRatio,
             flashMode = state.flashMode,
             showGridAndLevel = state.showGridAndLevel,
-            isLutPanelOpen = state.isLutPanelOpen,
-            hasActiveLut = state.colorAdjustment.hasColorChanges,
+            shutterSoundEnabled = state.shutterSoundEnabled,
+            isQuickDrawerOpen = state.isQuickDrawerOpen,
             leicaFrameEnabled = state.leicaFrameSettings.enabled,
+            leicaFrameStyle = state.leicaFrameSettings.style,
             onCycleAspectRatio = viewModel::cycleAspectRatio,
             onCycleFlash = viewModel::cycleFlashMode,
+            onToggleQuickDrawer = viewModel::toggleQuickDrawer,
             onToggleGrid = viewModel::toggleGridAndLevel,
-            onToggleLutPanel = viewModel::toggleLutPanel,
+            onToggleShutterSound = {
+                val next = !state.shutterSoundEnabled
+                preferences.saveShutterSoundEnabled(next)
+                viewModel.setShutterSoundEnabled(next)
+            },
             onToggleLeicaFrame = {
                 val updated = state.leicaFrameSettings.copy(enabled = !state.leicaFrameSettings.enabled)
                 preferences.saveFrameSettings(updated)
@@ -231,6 +243,16 @@ fun CameraScreen(
                 viewModel.showTransientMessage(
                     if (updated.enabled) "Khung ảnh Leica: Bật" else "Khung ảnh Leica: Tắt"
                 )
+            },
+            onCycleLeicaStyle = {
+                val nextStyle = if (state.leicaFrameSettings.style == LeicaFrameStyle.LIGHT) {
+                    LeicaFrameStyle.DARK
+                } else {
+                    LeicaFrameStyle.LIGHT
+                }
+                val updated = state.leicaFrameSettings.copy(style = nextStyle)
+                preferences.saveFrameSettings(updated)
+                viewModel.updateLeicaFrameSettings(updated)
             },
             onOpenSettings = { viewModel.toggleSettings(true) }
         )
@@ -255,6 +277,40 @@ fun CameraScreen(
                 rollDegrees = orientation.rollDegrees,
                 focusTapOffset = focusTapOffset,
                 shutterFlashTick = shutterFlashTick,
+                bottomOverlayContent = {
+                    if (hasCameraPermission) {
+                        // Bottom-left floating 3-ring LUT icon inside viewfinder (Xiaomi Ultra Pro style)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 14.dp, bottom = 12.dp)
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (state.isLutPanelOpen) Color(0x881A1A20)
+                                    else Color(0x52000000)
+                                )
+                                .clickable(onClick = viewModel::toggleLutPanel),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            LutUltraIcon(
+                                isPanelOpen = state.isLutPanelOpen,
+                                hasActiveLut = state.colorAdjustment.hasColorChanges,
+                                size = 18.dp
+                            )
+                        }
+
+                        // Bottom-center floating zoom stops inside viewfinder
+                        ZoomLensSelector(
+                            options = state.availableLenses,
+                            selectedLens = state.activeLens,
+                            onSelectLens = viewModel::selectLens,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 12.dp)
+                        )
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             ) {
                 if (hasCameraPermission) {
@@ -323,17 +379,6 @@ fun CameraScreen(
                     )
                 }
             }
-
-            if (hasCameraPermission) {
-                ZoomLensSelector(
-                    options = state.availableLenses,
-                    selectedLens = state.activeLens,
-                    onSelectLens = viewModel::selectLens,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 12.dp)
-                )
-            }
         }
 
         if (state.isLutPanelOpen) {
@@ -376,8 +421,6 @@ fun CameraScreen(
             )
 
             BottomShutterDeck(
-                mode = state.mode,
-                leicaFrameEnabled = state.leicaFrameSettings.enabled,
                 isCapturing = state.isCapturing,
                 lastSavedPhotoUri = state.lastSavedPhotoUri,
                 onShutterClick = {
@@ -387,7 +430,9 @@ fun CameraScreen(
                     }
                     if (state.isCapturing) return@BottomShutterDeck
                     hostView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    shutterFeedback.playShutterSound()
+                    if (state.shutterSoundEnabled) {
+                        shutterFeedback.playShutterSound()
+                    }
                     shutterFlashTick += 1
                     viewModel.setCapturing(true)
                     val activePro = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()

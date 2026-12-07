@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,8 +37,8 @@ fun ZoomLensSelector(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0x660B0B0E))
-            .padding(horizontal = 4.dp, vertical = 3.dp),
+            .background(Color(0x52000000))
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -45,9 +47,9 @@ fun ZoomLensSelector(
             val interaction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(31.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) Color(0x38FFFFFF) else Color.Transparent)
+                    .background(if (isSelected) Color(0x45000000) else Color.Transparent)
                     .clickable(
                         interactionSource = interaction,
                         indication = null
@@ -55,13 +57,18 @@ fun ZoomLensSelector(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = lens.zoomLabel,
+                    text = if (isSelected) lens.zoomLabel else lens.idleLabel,
                     maxLines = 1,
                     style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(
                         fontSize = if (isSelected) 11.sp else 10.5.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.65f),
+                            offset = Offset(0f, 1f),
+                            blurRadius = 3f
+                        )
                     ),
-                    color = if (isSelected) UltraColors.LeicaAmber else Color.White.copy(alpha = 0.78f)
+                    color = if (isSelected) UltraColors.LeicaAmber else Color.White.copy(alpha = 0.88f)
                 )
             }
         }

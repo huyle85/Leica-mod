@@ -15,10 +15,9 @@
 - **Dark theme tối giản:** Nền đen tuyền (`#000000` / `#0B0B0D`), các thanh điều khiển bán trong suốt và điểm nhấn đỏ Leica (`#E53935`).
 - **Font Inter nhúng sẵn (`res/font/`):** Áp dụng `fontFeatureSettings = "tnum"` (tabular numerals) cho toàn bộ chỉ số EV, ISO, tốc độ màn trập, tiêu cự, tỷ lệ khung hình, phần trăm LUT và thông số EXIF để số liệu không bị giật ngang khi thay đổi liên tục.
 - **Bố cục máy ảnh gọn gàng:**
-  - Thanh trên: Chuyển tỷ lệ (`4:3`, `16:9`, `FULL`), Flash (`OFF` / `AUTO` / `ON` / `TORCH`), Lưới 1/3 + thước cân bằng đường chân trời theo cảm biến gia tốc, nút bật/tắt bảng **LUT màu** dùng chung mọi chế độ, nút bật/tắt nhanh khung `LEICA`, và nút Cài đặt.
-  - Khung ngắm trung tâm có lấy nét chạm (`tap-to-focus`) và hiệu ứng/âm thanh màn trập khi chụp.
-  - Dải tiêu cự nhanh (`0.6x`, `1x`, `2x`, `3x`, `5x`, `10x`) tự lọc theo phần cứng máy.
-  - Thanh chuyển 2 chế độ chụp cốt lõi: **Chụp thường** và **Pro** (bộ lọc **LUT & Tinh chỉnh màu** hoạt động xuyên suốt trong cả hai chế độ).
+  - Thanh trên: Flash, tỷ lệ (`4:3`, `16:9`, `FULL`), nút mở nhanh `(v)` (bật/tắt lưới 1/3, âm thanh chụp, đổi viền khung Leica Trắng/Đen), Cài đặt và nút đóng khung `[LEICA]`.
+  - Khung ngắm trung tâm tích hợp nút LUT 3 vòng tròn nổi ở góc dưới trái, dải zoom (`0.6`, `1x`, `2`, `3`, `5`, `10`), lấy nét chạm (`tap-to-focus`), và hiệu ứng/âm thanh màn trập khi chụp.
+  - Thanh chuyển 2 chế độ chụp cốt lõi: **Ảnh** và **Chuyên nghiệp** (phong cách thanh công cụ Pro `↺ · EV · S Ⓐ · ISO Ⓐ · WB Ⓐ · F`; bảng LUT màu hoạt động xuyên suốt trong cả hai chế độ).
 
 ### 2. Luồng Camera thực tế, Chụp thường & Chế độ Pro
 - **CameraX + Camera2Interop (`LeicaCameraController`):**

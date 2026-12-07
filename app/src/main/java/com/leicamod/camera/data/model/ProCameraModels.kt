@@ -4,8 +4,8 @@ import kotlin.math.roundToInt
 
 enum class ProParamType(val shortLabel: String, val displayName: String) {
     EV("EV", "Bù sáng (EV)"),
-    ISO("ISO", "Độ nhạy ISO"),
     SHUTTER("S", "Tốc độ màn trập"),
+    ISO("ISO", "Độ nhạy ISO"),
     WB("WB", "Cân bằng trắng"),
     FOCUS("F", "Lấy nét (MF)")
 }

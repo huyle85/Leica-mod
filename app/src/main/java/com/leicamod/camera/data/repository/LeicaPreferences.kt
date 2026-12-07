@@ -35,6 +35,12 @@ class LeicaPreferences(context: Context) {
             .apply()
     }
 
+    fun loadShutterSoundEnabled(): Boolean = prefs.getBoolean(KEY_SHUTTER_SOUND, true)
+
+    fun saveShutterSoundEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SHUTTER_SOUND, enabled).apply()
+    }
+
     private companion object {
         const val KEY_ENABLED = "leica_frame_enabled"
         const val KEY_STYLE = "leica_frame_style"
@@ -42,5 +48,6 @@ class LeicaPreferences(context: Context) {
         const val KEY_DEVICE_TITLE = "leica_device_title"
         const val KEY_SHOW_LUT = "leica_show_lut_sub"
         const val KEY_SHOW_TIMESTAMP = "leica_show_ts_sub"
+        const val KEY_SHUTTER_SOUND = "leica_shutter_sound"
     }
 }

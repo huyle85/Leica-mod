@@ -11,15 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,12 +36,14 @@ fun ModeSelectorBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 6.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(34.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CameraMode.entries.forEach { mode ->
             val selected = mode == selectedMode
             val interactionSource = remember { MutableInteractionSource() }
+            val activeColor = if (mode == CameraMode.PRO) UltraColors.LeicaAmber else UltraColors.TextPrimary
+
             Column(
                 modifier = Modifier
                     .clickable(
@@ -56,17 +58,18 @@ fun ModeSelectorBar(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 13.5.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        letterSpacing = 0.3.sp
+                        letterSpacing = 0.25.sp
                     ),
-                    color = if (selected) UltraColors.TextPrimary else UltraColors.TextMuted
+                    color = if (selected) activeColor else UltraColors.TextMuted
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
+                        .width(16.dp)
+                        .height(2.dp)
                         .background(
-                            if (selected) UltraColors.LeicaRed else UltraColors.PureBlack
+                            color = if (selected) activeColor else Color.Transparent,
+                            shape = RoundedCornerShape(1.dp)
                         )
                 )
             }

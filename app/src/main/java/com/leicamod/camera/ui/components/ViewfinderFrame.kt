@@ -56,6 +56,7 @@ fun ViewfinderFrame(
     rollDegrees: Float = 0f,
     focusTapOffset: Offset? = null,
     shutterFlashTick: Int = 0,
+    bottomOverlayContent: @Composable BoxScope.() -> Unit = {},
     modifier: Modifier = Modifier,
     previewContent: @Composable BoxScope.() -> Unit = { ViewfinderPlaceholderContent() }
 ) {
@@ -146,6 +147,8 @@ fun ViewfinderFrame(
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
+
+            bottomOverlayContent()
         }
     }
 }

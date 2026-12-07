@@ -36,15 +36,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.leicamod.camera.data.model.CameraMode
 import com.leicamod.camera.ui.theme.UltraColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
 fun BottomShutterDeck(
-    mode: CameraMode,
-    leicaFrameEnabled: Boolean,
     isCapturing: Boolean = false,
     lastSavedPhotoUri: Uri? = null,
     onShutterClick: () -> Unit,
@@ -79,9 +76,9 @@ fun BottomShutterDeck(
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(UltraColors.SurfaceDark)
-                .border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
+                .border(0.8.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(8.dp))
                 .clickable(onClick = onGalleryClick),
             contentAlignment = Alignment.Center
         ) {
@@ -101,7 +98,7 @@ fun BottomShutterDeck(
             }
         }
 
-        // Sleek Xiaomi Ultra Dual-Ring Shutter Button
+        // Authentic Xiaomi Ultra Shutter Button (crisp thin white outer ring + air gap + solid white inner disk)
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
         val innerScale by animateFloatAsState(
@@ -114,17 +111,11 @@ fun BottomShutterDeck(
             label = "shutterScale"
         )
 
-        val outerRingColor = if (mode == CameraMode.PRO) {
-            UltraColors.LeicaRed.copy(alpha = 0.92f)
-        } else {
-            Color.White.copy(alpha = 0.92f)
-        }
-
         Box(
             modifier = Modifier
                 .size(70.dp)
                 .clip(CircleShape)
-                .border(2.5.dp, outerRingColor, CircleShape)
+                .border(2.2.dp, Color.White.copy(alpha = 0.94f), CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -142,12 +133,12 @@ fun BottomShutterDeck(
             )
         }
 
-        // Flip Camera minimal translucent circle
+        // Flip Camera minimal icon button
         Box(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF17171B))
+                .background(Color(0xFF16161A))
                 .clickable(onClick = onFlipCameraClick),
             contentAlignment = Alignment.Center
         ) {

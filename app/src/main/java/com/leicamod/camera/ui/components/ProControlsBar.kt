@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +66,7 @@ fun ProControlsBar(
         modifier = modifier
             .fillMaxWidth()
             .background(UltraColors.PureBlack)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
     ) {
         AnimatedVisibility(
             visible = activeParam != null,
@@ -90,59 +92,58 @@ fun ProControlsBar(
             }
         }
 
-        // Borderless airy Xiaomi Ultra Pro parameter row
+        // Exact Xiaomi Ultra Pro Strip: [Reset ↺] [EV] [S Ⓐ] [ISO Ⓐ] [WB Ⓐ] [F]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = proSettings.isAnyManual, onClick = onResetAll),
+                contentAlignment = Alignment.Center
+            ) {
+                ResetCircularUltraIcon(active = proSettings.isAnyManual, size = 18.dp)
+            }
+
             ProParamType.entries.forEach { param ->
                 val isSelected = param == activeParam
-                val isManual = when (param) {
-                    ProParamType.EV -> kotlin.math.abs(proSettings.evStops) > 0.05f
-                    ProParamType.ISO -> proSettings.isoOverride != null
-                    ProParamType.SHUTTER -> proSettings.shutterNsOverride != null
-                    ProParamType.WB -> proSettings.wbKelvin != null
-                    ProParamType.FOCUS -> proSettings.focusNormalized != null
+                val isAuto = when (param) {
+                    ProParamType.EV -> kotlin.math.abs(proSettings.evStops) <= 0.05f
+                    ProParamType.ISO -> proSettings.isoOverride == null
+                    ProParamType.SHUTTER -> proSettings.shutterNsOverride == null
+                    ProParamType.WB -> proSettings.wbKelvin == null
+                    ProParamType.FOCUS -> proSettings.focusNormalized == null
                 }
+                val showAutoBadge = isAuto && (param == ProParamType.SHUTTER || param == ProParamType.ISO || param == ProParamType.WB)
                 val valueLabel = when (param) {
-                    ProParamType.EV -> CameraFormatters.formatEv(proSettings.evStops).removeSuffix(" EV")
+                    ProParamType.EV -> {
+                        val v = CameraFormatters.formatEv(proSettings.evStops).removeSuffix(" EV")
+                        if (v == "+0.0") "0" else v
+                    }
                     ProParamType.ISO -> "${proSettings.isoOverride ?: liveIso}"
-                    ProParamType.SHUTTER -> CameraFormatters.formatShutter(proSettings.shutterNsOverride ?: liveShutterNs)
-                    ProParamType.WB -> proSettings.wbKelvin?.let { "${it}K" } ?: "AUTO"
+                    ProParamType.SHUTTER -> CameraFormatters.formatShutter(proSettings.shutterNsOverride ?: liveShutterNs).removeSuffix("s")
+                    ProParamType.WB -> proSettings.wbKelvin?.let { "${it}K" } ?: "5200K"
                     ProParamType.FOCUS -> proSettings.focusNormalized?.let {
                         when {
                             it < 0.15f -> "∞"
                             it > 0.85f -> "MACRO"
-                            else -> String.format(java.util.Locale.US, "%.2f", it)
+                            else -> "MF"
                         }
                     } ?: "AF"
                 }
 
-                ProParamMinimalItem(
+                ProParamXiaomiItem(
                     shortLabel = param.shortLabel,
                     valueLabel = valueLabel,
+                    showAutoBadge = showAutoBadge,
                     isSelected = isSelected,
-                    isManual = isManual,
+                    isManual = !isAuto,
                     onClick = { onSelectParam(if (isSelected) null else param) },
                     modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (proSettings.isAnyManual) {
-                Text(
-                    text = "RST",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = UltraColors.LeicaRed,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onResetAll)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
                 )
             }
         }
@@ -150,9 +151,10 @@ fun ProControlsBar(
 }
 
 @Composable
-private fun ProParamMinimalItem(
+private fun ProParamXiaomiItem(
     shortLabel: String,
     valueLabel: String,
+    showAutoBadge: Boolean,
     isSelected: Boolean,
     isManual: Boolean,
     onClick: () -> Unit,
@@ -169,15 +171,38 @@ private fun ProParamMinimalItem(
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = shortLabel,
-            style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.5.sp
-            ),
-            color = if (isSelected) UltraColors.TextPrimary else UltraColors.TextMuted
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = shortLabel,
+                style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = if (isSelected) UltraColors.LeicaAmber else UltraColors.TextMuted
+            )
+            if (showAutoBadge) {
+                Spacer(modifier = Modifier.width(3.dp))
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.78f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "A",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 6.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = UltraColors.PureBlack
+                    )
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = valueLabel,
@@ -187,20 +212,10 @@ private fun ProParamMinimalItem(
                 fontWeight = if (isManual || isSelected) FontWeight.SemiBold else FontWeight.Medium
             ),
             color = when {
-                isSelected -> UltraColors.LeicaRed
+                isSelected -> UltraColors.LeicaAmber
                 isManual -> UltraColors.LeicaAmber
                 else -> UltraColors.TextPrimary
             }
-        )
-        Spacer(modifier = Modifier.height(3.dp))
-        Box(
-            modifier = Modifier
-                .width(12.dp)
-                .height(1.5.dp)
-                .background(
-                    if (isSelected) UltraColors.LeicaRed else Color.Transparent,
-                    RoundedCornerShape(1.dp)
-                )
         )
     }
 }
@@ -344,7 +359,7 @@ private fun ProActiveSliderPanel(
 @Composable
 private fun proSliderColors() = SliderDefaults.colors(
     thumbColor = UltraColors.TextPrimary,
-    activeTrackColor = UltraColors.LeicaRed,
+    activeTrackColor = UltraColors.LeicaAmber,
     inactiveTrackColor = Color.White.copy(alpha = 0.16f),
     activeTickColor = Color.White.copy(alpha = 0.4f),
     inactiveTickColor = Color.White.copy(alpha = 0.16f)

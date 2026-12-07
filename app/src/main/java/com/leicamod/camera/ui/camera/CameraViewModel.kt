@@ -51,6 +51,14 @@ class CameraViewModel : ViewModel() {
         _uiState.update { it.copy(showGridAndLevel = !it.showGridAndLevel) }
     }
 
+    fun toggleQuickDrawer() {
+        _uiState.update { it.copy(isQuickDrawerOpen = !it.isQuickDrawerOpen) }
+    }
+
+    fun setShutterSoundEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(shutterSoundEnabled = enabled) }
+    }
+
     fun selectLens(lens: FocalLensOption) {
         _uiState.update { state ->
             val equiv = CameraFormatters.compute35mmEquivalent(
@@ -118,6 +126,7 @@ class CameraViewModel : ViewModel() {
             val nextOpen = !state.isLutPanelOpen
             state.copy(
                 isLutPanelOpen = nextOpen,
+                isQuickDrawerOpen = false,
                 proSettings = if (nextOpen) state.proSettings.copy(activeParam = null) else state.proSettings
             )
         }
