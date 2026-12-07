@@ -33,10 +33,13 @@ fun TopControlBar(
     aspectRatio: AspectRatioMode,
     flashMode: FlashMode,
     showGridAndLevel: Boolean,
+    isLutPanelOpen: Boolean,
+    hasActiveLut: Boolean,
     leicaFrameEnabled: Boolean,
     onCycleAspectRatio: () -> Unit,
     onCycleFlash: () -> Unit,
     onToggleGrid: () -> Unit,
+    onToggleLutPanel: () -> Unit,
     onToggleLeicaFrame: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -75,6 +78,15 @@ fun TopControlBar(
         // Grid + leveler toggle
         TopIconButton(onClick = onToggleGrid) {
             GridLevelUltraIcon(active = showGridAndLevel, size = 19.dp)
+        }
+
+        // Universal LUT / Color Fine-Tune toggle (available in both Photo and Pro)
+        TopIconButton(onClick = onToggleLutPanel) {
+            LutUltraIcon(
+                isPanelOpen = isLutPanelOpen,
+                hasActiveLut = hasActiveLut,
+                size = 19.dp
+            )
         }
 
         // Ultra-clean Leica badge toggle (no bulky border box)

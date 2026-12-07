@@ -50,4 +50,16 @@ class CameraUiStateTest {
         viewModel.toggleLeicaFrame()
         assertFalse(viewModel.uiState.value.leicaFrameSettings.enabled)
     }
+
+    @Test
+    fun lutPanelWorksAcrossBothPhotoAndProModes() {
+        val viewModel = CameraViewModel()
+        assertEquals(CameraMode.PHOTO, viewModel.uiState.value.mode)
+        viewModel.toggleLutPanel()
+        assertTrue(viewModel.uiState.value.isLutPanelOpen)
+
+        viewModel.selectMode(CameraMode.PRO)
+        assertEquals(CameraMode.PRO, viewModel.uiState.value.mode)
+        assertTrue(viewModel.uiState.value.isLutPanelOpen)
+    }
 }

@@ -4,8 +4,7 @@ import android.net.Uri
 
 enum class CameraMode(val label: String) {
     PHOTO("Chụp thường"),
-    PRO("Pro"),
-    LUT("LUT")
+    PRO("Pro")
 }
 
 enum class AspectRatioMode(val label: String, val widthRatio: Float, val heightRatio: Float) {
@@ -79,6 +78,7 @@ data class CameraUiState(
     val liveSession: LiveCameraSessionData = LiveCameraSessionData(),
     val proSettings: ProCameraSettings = ProCameraSettings(),
     val colorAdjustment: ColorAdjustmentState = ColorAdjustmentState(),
+    val isLutPanelOpen: Boolean = false,
     val leicaFrameSettings: LeicaFrameSettings = LeicaFrameSettings(),
     val telemetryPreview: CameraTelemetryPreview = CameraTelemetryPreview(),
     val lastSavedPhotoUri: Uri? = null,

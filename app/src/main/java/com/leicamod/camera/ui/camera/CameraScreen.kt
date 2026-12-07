@@ -60,7 +60,7 @@ import com.leicamod.camera.camera.MediaStoreSaver
 import com.leicamod.camera.camera.ShutterFeedbackPlayer
 import com.leicamod.camera.camera.rememberOrientationMonitor
 import com.leicamod.camera.data.model.CameraMode
-import com.leicamod.camera.data.model.ColorAdjustmentState
+import com.leicamod.camera.data.model.LutCatalog
 import com.leicamod.camera.data.model.ProCameraSettings
 import com.leicamod.camera.data.repository.LeicaPreferences
 import com.leicamod.camera.exif.ExifMetadataExtractor
@@ -123,12 +123,10 @@ fun CameraScreen(
     val cameraController = remember { LeicaCameraController(context) }
     val glCameraView = remember { GlLutCameraView(context) }
 
-    val effectiveColorState = remember(state.mode, state.colorAdjustment) {
-        if (state.mode == CameraMode.LUT) state.colorAdjustment else ColorAdjustmentState()
-    }
+    val activeColorState = state.colorAdjustment
 
-    LaunchedEffect(effectiveColorState) {
-        glCameraView.updateColorState(effectiveColorState)
+    LaunchedEffect(activeColorState) {
+        glCameraView.updateColorState(activeColorState)
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -219,10 +217,13 @@ fun CameraScreen(
             aspectRatio = state.aspectRatio,
             flashMode = state.flashMode,
             showGridAndLevel = state.showGridAndLevel,
+            isLutPanelOpen = state.isLutPanelOpen,
+            hasActiveLut = state.colorAdjustment.hasColorChanges,
             leicaFrameEnabled = state.leicaFrameSettings.enabled,
             onCycleAspectRatio = viewModel::cycleAspectRatio,
             onCycleFlash = viewModel::cycleFlashMode,
             onToggleGrid = viewModel::toggleGridAndLevel,
+            onToggleLutPanel = viewModel::toggleLutPanel,
             onToggleLeicaFrame = {
                 val updated = state.leicaFrameSettings.copy(enabled = !state.leicaFrameSettings.enabled)
                 preferences.saveFrameSettings(updated)
@@ -242,8 +243,15 @@ fun CameraScreen(
             ViewfinderFrame(
                 aspectRatio = state.aspectRatio,
                 showGridAndLevel = state.showGridAndLevel,
-                showTelemetryOverlay = state.mode != CameraMode.PHOTO,
+                showTelemetryOverlay = state.mode == CameraMode.PRO || state.colorAdjustment.hasColorChanges,
                 telemetry = state.telemetryPreview,
+                activeLutBadge = if (state.colorAdjustment.hasColorChanges) {
+                    if (state.colorAdjustment.lutId != LutCatalog.ORIGINAL.id) {
+                        "${state.colorAdjustment.lutName} ${(state.colorAdjustment.lutIntensity * 100).toInt()}%"
+                    } else {
+                        "LUT Fine-Tune"
+                    }
+                } else null,
                 rollDegrees = orientation.rollDegrees,
                 focusTapOffset = focusTapOffset,
                 shutterFlashTick = shutterFlashTick,
@@ -328,34 +336,32 @@ fun CameraScreen(
             }
         }
 
-        when (state.mode) {
-            CameraMode.PRO -> {
-                ProControlsBar(
-                    proSettings = state.proSettings,
-                    capabilities = state.capabilities,
-                    liveIso = state.liveSession.iso,
-                    liveShutterNs = state.liveSession.shutterNs,
-                    onSelectParam = viewModel::selectProParam,
-                    onUpdateEv = viewModel::updateProEv,
-                    onUpdateIso = viewModel::updateProIso,
-                    onUpdateShutter = viewModel::updateProShutter,
-                    onUpdateWb = viewModel::updateProWb,
-                    onUpdateFocus = viewModel::updateProFocus,
-                    onResetParam = viewModel::resetProParam,
-                    onResetAll = viewModel::resetAllProParams
-                )
-            }
-            CameraMode.LUT -> {
-                LutControlsBar(
-                    colorState = state.colorAdjustment,
-                    onSelectLut = viewModel::selectLutPreset,
-                    onToggleFineTune = viewModel::toggleLutFineTunePanel,
-                    onSelectTuneParam = viewModel::selectLutTuneParam,
-                    onUpdateTuneValue = viewModel::updateLutTuneValue,
-                    onResetFineTune = viewModel::resetLutFineTune
-                )
-            }
-            CameraMode.PHOTO -> Unit
+        if (state.isLutPanelOpen) {
+            LutControlsBar(
+                colorState = state.colorAdjustment,
+                onSelectLut = viewModel::selectLutPreset,
+                onToggleFineTune = viewModel::toggleLutFineTunePanel,
+                onSelectTuneParam = viewModel::selectLutTuneParam,
+                onUpdateTuneValue = viewModel::updateLutTuneValue,
+                onResetFineTune = viewModel::resetLutFineTune
+            )
+        }
+
+        if (state.mode == CameraMode.PRO) {
+            ProControlsBar(
+                proSettings = state.proSettings,
+                capabilities = state.capabilities,
+                liveIso = state.liveSession.iso,
+                liveShutterNs = state.liveSession.shutterNs,
+                onSelectParam = viewModel::selectProParam,
+                onUpdateEv = viewModel::updateProEv,
+                onUpdateIso = viewModel::updateProIso,
+                onUpdateShutter = viewModel::updateProShutter,
+                onUpdateWb = viewModel::updateProWb,
+                onUpdateFocus = viewModel::updateProFocus,
+                onResetParam = viewModel::resetProParam,
+                onResetAll = viewModel::resetAllProParams
+            )
         }
 
         Column(
@@ -387,6 +393,7 @@ fun CameraScreen(
                     val activePro = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()
                     val frameSettings = state.leicaFrameSettings
                     val activeMode = state.mode
+                    val captureColorState = state.colorAdjustment
 
                     scope.launch {
                         cameraController.capturePhoto(
@@ -406,7 +413,7 @@ fun CameraScreen(
                             val gradedBitmap = BitmapLutProcessor.apply(
                                 context = context,
                                 source = payload.bitmap,
-                                state = effectiveColorState
+                                state = captureColorState
                             )
                             if (gradedBitmap !== payload.bitmap) {
                                 payload.bitmap.recycle()
@@ -430,7 +437,7 @@ fun CameraScreen(
                                         metadata = exifMeta,
                                         settings = frameSettings,
                                         mode = activeMode,
-                                        colorState = effectiveColorState
+                                        colorState = captureColorState
                                     )
                                 }
                             } else {
@@ -483,7 +490,11 @@ fun CameraScreen(
         LeicaSettingsSheet(
             settings = state.leicaFrameSettings,
             telemetry = state.telemetryPreview,
-            activeLutName = if (state.mode == CameraMode.LUT) state.colorAdjustment.lutName else "LEICA AUTHENTIC",
+            activeLutName = if (state.colorAdjustment.lutId != LutCatalog.ORIGINAL.id) {
+                state.colorAdjustment.lutName
+            } else {
+                "LEICA AUTHENTIC"
+            },
             onUpdateSettings = { updated ->
                 preferences.saveFrameSettings(updated)
                 viewModel.updateLeicaFrameSettings(updated)

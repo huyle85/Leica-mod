@@ -105,7 +105,22 @@ class CameraViewModel : ViewModel() {
     }
 
     fun selectProParam(param: ProParamType?) {
-        _uiState.update { it.copy(proSettings = it.proSettings.copy(activeParam = param)) }
+        _uiState.update { state ->
+            state.copy(
+                proSettings = state.proSettings.copy(activeParam = param),
+                isLutPanelOpen = if (param != null) false else state.isLutPanelOpen
+            )
+        }
+    }
+
+    fun toggleLutPanel() {
+        _uiState.update { state ->
+            val nextOpen = !state.isLutPanelOpen
+            state.copy(
+                isLutPanelOpen = nextOpen,
+                proSettings = if (nextOpen) state.proSettings.copy(activeParam = null) else state.proSettings
+            )
+        }
     }
 
     fun updateProEv(evStops: Float) {

@@ -56,7 +56,9 @@ object LeicaFrameRenderer {
         }
         if (settings.showLutInSubtitle) {
             val styleTag = when {
-                mode == CameraMode.LUT && colorState.lutId != LutCatalog.ORIGINAL.id -> colorState.lutName
+                colorState.lutId != LutCatalog.ORIGINAL.id && mode == CameraMode.PRO ->
+                    "PRO · ${colorState.lutName}"
+                colorState.lutId != LutCatalog.ORIGINAL.id -> colorState.lutName
                 mode == CameraMode.PRO -> "PRO MANUAL"
                 else -> "LEICA AUTHENTIC"
             }

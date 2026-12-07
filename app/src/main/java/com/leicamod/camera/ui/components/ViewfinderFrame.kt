@@ -52,6 +52,7 @@ fun ViewfinderFrame(
     showGridAndLevel: Boolean,
     showTelemetryOverlay: Boolean,
     telemetry: CameraTelemetryPreview,
+    activeLutBadge: String? = null,
     rollDegrees: Float = 0f,
     focusTapOffset: Offset? = null,
     shutterFlashTick: Int = 0,
@@ -121,10 +122,16 @@ fun ViewfinderFrame(
                 }
             }
 
-            // Whisper-clean telemetry only when Pro / LUT active (no boxed pill clutter)
+            // Whisper-clean telemetry / active LUT label (no boxed pill clutter)
             if (showTelemetryOverlay) {
+                val labelText = buildString {
+                    append("${telemetry.focalMm}mm  ${telemetry.aperture}  ${telemetry.shutter}  ISO ${telemetry.iso}")
+                    if (!activeLutBadge.isNullOrBlank()) {
+                        append("  ·  $activeLutBadge")
+                    }
+                }
                 Text(
-                    text = "${telemetry.focalMm}mm  ${telemetry.aperture}  ${telemetry.shutter}  ISO ${telemetry.iso}",
+                    text = labelText,
                     style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(
                         fontSize = 10.5.sp,
                         shadow = Shadow(

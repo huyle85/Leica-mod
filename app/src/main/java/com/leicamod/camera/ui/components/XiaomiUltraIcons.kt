@@ -222,3 +222,50 @@ fun LeicaFrameBadgeIcon(
         }
     }
 }
+
+@Composable
+fun LutUltraIcon(
+    isPanelOpen: Boolean,
+    hasActiveLut: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 19.dp
+) {
+    val tint = when {
+        isPanelOpen -> UltraColors.LeicaRed
+        hasActiveLut -> UltraColors.LeicaAmber
+        else -> UltraColors.TextPrimary
+    }
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = w * 0.068f
+        val r = w * 0.21f
+
+        // Minimalist overlapping color rings (Xiaomi filter / LUT icon)
+        drawCircle(
+            color = tint,
+            radius = r,
+            center = Offset(w * 0.50f, h * 0.34f),
+            style = Stroke(width = stroke)
+        )
+        drawCircle(
+            color = tint,
+            radius = r,
+            center = Offset(w * 0.36f, h * 0.62f),
+            style = Stroke(width = stroke)
+        )
+        drawCircle(
+            color = tint,
+            radius = r,
+            center = Offset(w * 0.64f, h * 0.62f),
+            style = Stroke(width = stroke)
+        )
+        if (hasActiveLut || isPanelOpen) {
+            drawCircle(
+                color = if (isPanelOpen) UltraColors.LeicaRed else UltraColors.LeicaAmber,
+                radius = w * 0.075f,
+                center = Offset(w * 0.85f, h * 0.16f)
+            )
+        }
+    }
+}

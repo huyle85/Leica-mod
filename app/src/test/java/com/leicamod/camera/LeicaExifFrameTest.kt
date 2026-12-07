@@ -94,12 +94,20 @@ class LeicaExifFrameTest {
             capabilities = CameraHardwareCapabilities(),
             proSettings = ProCameraSettings()
         )
-        val subtitle = LeicaFrameRenderer.buildLeftSubtitle(
+        val photoSubtitle = LeicaFrameRenderer.buildLeftSubtitle(
             settings = LeicaFrameSettings(),
             metadata = meta,
-            mode = CameraMode.LUT,
+            mode = CameraMode.PHOTO,
             colorState = ColorAdjustmentState(lutId = "warm_dusk", lutName = "Warm Dusk")
         )
-        assertEquals("2026.12.07  12:41   ·   Warm Dusk", subtitle)
+        assertEquals("2026.12.07  12:41   ·   Warm Dusk", photoSubtitle)
+
+        val proSubtitle = LeicaFrameRenderer.buildLeftSubtitle(
+            settings = LeicaFrameSettings(),
+            metadata = meta,
+            mode = CameraMode.PRO,
+            colorState = ColorAdjustmentState(lutId = "warm_dusk", lutName = "Warm Dusk")
+        )
+        assertEquals("2026.12.07  12:41   ·   PRO · Warm Dusk", proSubtitle)
     }
 }
