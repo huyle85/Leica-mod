@@ -1,0 +1,76 @@
+package com.leicamod.camera.data.model
+
+enum class CameraMode(val label: String) {
+    PHOTO("Chụp thường"),
+    PRO("Pro"),
+    LUT("LUT")
+}
+
+enum class AspectRatioMode(val label: String, val widthRatio: Float, val heightRatio: Float) {
+    RATIO_4_3("4:3", 3f, 4f),
+    RATIO_16_9("16:9", 9f, 16f),
+    FULL("FULL", 0f, 0f);
+
+    fun next(): AspectRatioMode {
+        val entries = entries
+        return entries[(ordinal + 1) % entries.size]
+    }
+}
+
+enum class FlashMode(val label: String) {
+    OFF("Tắt"),
+    AUTO("Tự động"),
+    ON("Bật"),
+    TORCH("Đèn pin");
+
+    fun next(): FlashMode {
+        val entries = entries
+        return entries[(ordinal + 1) % entries.size]
+    }
+}
+
+enum class FocalLensOption(
+    val zoomLabel: String,
+    val zoomRatio: Float,
+    val equivMm: Int
+) {
+    ULTRA_WIDE("0.6", 0.6f, 14),
+    MAIN_1X("1x", 1.0f, 24),
+    TELE_2X("2x", 2.0f, 48),
+    TELE_3X("3x", 3.0f, 75)
+}
+
+enum class LeicaFrameStyle(val label: String) {
+    LIGHT("Viền Trắng"),
+    DARK("Viền Đen")
+}
+
+data class LeicaFrameSettings(
+    val enabled: Boolean = true,
+    val style: LeicaFrameStyle = LeicaFrameStyle.LIGHT,
+    val saveOriginalCopy: Boolean = false,
+    val deviceTitle: String = "LEICA MOD · XIAOMI ULTRA VIBE",
+    val showLutInSubtitle: Boolean = true,
+    val showTimestampInSubtitle: Boolean = true
+)
+
+data class CameraTelemetryPreview(
+    val focalMm: Int = 24,
+    val aperture: String = "f/1.6",
+    val shutter: String = "1/125s",
+    val iso: Int = 100,
+    val evDisplay: String = "+0.0 EV"
+)
+
+data class CameraUiState(
+    val mode: CameraMode = CameraMode.PHOTO,
+    val aspectRatio: AspectRatioMode = AspectRatioMode.RATIO_4_3,
+    val flashMode: FlashMode = FlashMode.OFF,
+    val showGridAndLevel: Boolean = true,
+    val activeLens: FocalLensOption = FocalLensOption.MAIN_1X,
+    val isFrontCamera: Boolean = false,
+    val leicaFrameSettings: LeicaFrameSettings = LeicaFrameSettings(),
+    val telemetryPreview: CameraTelemetryPreview = CameraTelemetryPreview(),
+    val isSettingsOpen: Boolean = false,
+    val statusBanner: String? = null
+)
