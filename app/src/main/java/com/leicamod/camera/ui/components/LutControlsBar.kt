@@ -4,9 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +25,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,10 +54,9 @@ fun LutControlsBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(UltraColors.DeepObsidian.copy(alpha = 0.94f))
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .background(UltraColors.PureBlack)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
     ) {
-        // Single active fine-tune slider panel (compact, unobstructed viewfinder)
         AnimatedVisibility(
             visible = colorState.showFineTunePanel,
             enter = fadeIn(),
@@ -70,7 +70,6 @@ fun LutControlsBar(
             )
         }
 
-        // Preset strip + "Tinh chỉnh" toggle
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -80,12 +79,12 @@ fun LutControlsBar(
                 modifier = Modifier
                     .weight(1f)
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LutCatalog.presets.forEach { preset ->
                     val isSelected = preset.id == colorState.lutId
-                    LutPresetChip(
+                    LutPresetMinimalItem(
                         preset = preset,
                         isSelected = isSelected,
                         intensityPercent = (colorState.lutIntensity * 100f).roundToInt(),
@@ -94,79 +93,78 @@ fun LutControlsBar(
                 }
             }
 
-            // Fine-tune toggle button
             val tuneActive = colorState.showFineTunePanel || colorState.hasFineTuneAdjustments
-            Box(
+            Text(
+                text = "Tinh chỉnh",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                ),
+                color = if (tuneActive) UltraColors.LeicaRed else UltraColors.TextSecondary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
-                        if (colorState.showFineTunePanel) UltraColors.LeicaCrimson.copy(alpha = 0.25f)
-                        else UltraColors.SurfaceDark
-                    )
-                    .border(
-                        0.85.dp,
-                        if (tuneActive) UltraColors.LeicaRed else UltraColors.Hairline,
-                        RoundedCornerShape(12.dp)
+                        if (colorState.showFineTunePanel) UltraColors.LeicaCrimson.copy(alpha = 0.22f)
+                        else Color(0xFF141418)
                     )
                     .clickable(onClick = onToggleFineTune)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Tinh chỉnh",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    ),
-                    color = if (tuneActive) UltraColors.TextPrimary else UltraColors.TextSecondary
-                )
-            }
+                    .padding(horizontal = 11.dp, vertical = 7.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun LutPresetChip(
+private fun LutPresetMinimalItem(
     preset: LutPreset,
     isSelected: Boolean,
     intensityPercent: Int,
     onClick: () -> Unit
 ) {
-    Row(
+    val interaction = remember { MutableInteractionSource() }
+    Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) UltraColors.SurfaceDark else UltraColors.PureBlack)
-            .border(
-                width = if (isSelected) 1.dp else 0.7.dp,
-                color = if (isSelected) UltraColors.LeicaRed else UltraColors.Hairline,
-                shape = RoundedCornerShape(12.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(Color(preset.swatchColorHex))
-        )
-        Text(
-            text = preset.name,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.5.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-            ),
-            color = if (isSelected) UltraColors.TextPrimary else UltraColors.TextSecondary
-        )
-        if (isSelected && preset.id != LutCatalog.ORIGINAL.id) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(Color(preset.swatchColorHex))
+            )
             Text(
-                text = "${intensityPercent}%",
-                style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(fontSize = 10.sp),
-                color = UltraColors.LeicaAmber
+                text = if (isSelected && preset.id != LutCatalog.ORIGINAL.id) {
+                    "${preset.name} ${intensityPercent}%"
+                } else {
+                    preset.name
+                },
+                style = MaterialTheme.typography.labelMedium.withTabularNumbers().copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                ),
+                color = if (isSelected) UltraColors.TextPrimary else UltraColors.TextMuted
             )
         }
+        Spacer(modifier = Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .width(16.dp)
+                .height(1.5.dp)
+                .background(
+                    if (isSelected) UltraColors.LeicaRed else Color.Transparent,
+                    RoundedCornerShape(1.dp)
+                )
+        )
     }
 }
 
@@ -198,11 +196,10 @@ private fun SingleColorTuneSliderPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(UltraColors.SurfaceTranslucent)
-            .border(0.6.dp, UltraColors.Hairline, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(bottom = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF101014))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -211,34 +208,31 @@ private fun SingleColorTuneSliderPanel(
         ) {
             Text(
                 text = active.displayName,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = UltraColors.TextSecondary
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = valueText,
-                    style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
+                    style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(fontWeight = FontWeight.SemiBold),
                     color = UltraColors.LeicaAmber
                 )
-                Box(
+                Text(
+                    text = "Reset",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = UltraColors.TextPrimary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.10f))
                         .clickable(onClick = onReset)
                         .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = "Reset",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = UltraColors.TextPrimary
-                    )
-                }
+                )
             }
         }
 
@@ -247,9 +241,9 @@ private fun SingleColorTuneSliderPanel(
             onValueChange = { onUpdateValue(active, it) },
             valueRange = valueRange,
             colors = SliderDefaults.colors(
-                thumbColor = UltraColors.LeicaRed,
+                thumbColor = UltraColors.TextPrimary,
                 activeTrackColor = UltraColors.LeicaRed,
-                inactiveTrackColor = Color.White.copy(alpha = 0.20f)
+                inactiveTrackColor = Color.White.copy(alpha = 0.16f)
             )
         )
 
@@ -257,7 +251,7 @@ private fun SingleColorTuneSliderPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ColorTuneParam.entries.forEach { param ->
                 val isParamSelected = param == active
@@ -270,31 +264,21 @@ private fun SingleColorTuneSliderPanel(
                     ColorTuneParam.WARMTH -> kotlin.math.abs(colorState.warmth) > 0.01f
                     ColorTuneParam.SATURATION -> kotlin.math.abs(colorState.saturation) > 0.01f
                 }
-                Box(
+                Text(
+                    text = param.shortLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.5.sp,
+                        fontWeight = if (isParamSelected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = when {
+                        isParamSelected -> UltraColors.LeicaRed
+                        isChanged -> UltraColors.LeicaAmber
+                        else -> UltraColors.TextMuted
+                    },
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (isParamSelected) UltraColors.LeicaCrimson.copy(alpha = 0.25f) else UltraColors.PureBlack)
-                        .border(
-                            0.7.dp,
-                            when {
-                                isParamSelected -> UltraColors.LeicaRed
-                                isChanged -> UltraColors.LeicaAmber.copy(alpha = 0.7f)
-                                else -> UltraColors.Hairline
-                            },
-                            RoundedCornerShape(8.dp)
-                        )
                         .clickable { onSelectParam(param) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = param.shortLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = if (isParamSelected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = if (isParamSelected) UltraColors.TextPrimary else UltraColors.TextSecondary
-                    )
-                }
+                        .padding(vertical = 4.dp)
+                )
             }
         }
     }

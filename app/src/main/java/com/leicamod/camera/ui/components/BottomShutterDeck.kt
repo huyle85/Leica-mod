@@ -71,17 +71,17 @@ fun BottomShutterDeck(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 30.dp, vertical = 14.dp),
+            .padding(horizontal = 36.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Gallery thumbnail slot
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(44.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(UltraColors.SurfaceDark)
-                .border(1.dp, UltraColors.Hairline, RoundedCornerShape(12.dp))
+                .border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
                 .clickable(onClick = onGalleryClick),
             contentAlignment = Alignment.Center
         ) {
@@ -95,35 +95,36 @@ fun BottomShutterDeck(
             } else {
                 Text(
                     text = "ẢNH",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                     color = UltraColors.TextMuted
                 )
             }
         }
 
-        // Xiaomi Ultra Dual-Ring Shutter Button
+        // Sleek Xiaomi Ultra Dual-Ring Shutter Button
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
         val innerScale by animateFloatAsState(
             targetValue = when {
                 isCapturing -> 0.80f
-                isPressed -> 0.86f
+                isPressed -> 0.88f
                 else -> 1f
             },
             animationSpec = spring(stiffness = 650f),
             label = "shutterScale"
         )
 
-        val ringAccentColor = when {
-            mode == CameraMode.PRO || mode == CameraMode.LUT -> UltraColors.LeicaRed
-            else -> UltraColors.TextPrimary
+        val outerRingColor = if (mode == CameraMode.PRO) {
+            UltraColors.LeicaRed.copy(alpha = 0.92f)
+        } else {
+            Color.White.copy(alpha = 0.92f)
         }
 
         Box(
             modifier = Modifier
-                .size(76.dp)
+                .size(70.dp)
                 .clip(CircleShape)
-                .border(3.5.dp, ringAccentColor, CircleShape)
+                .border(2.5.dp, outerRingColor, CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -134,34 +135,23 @@ fun BottomShutterDeck(
         ) {
             Box(
                 modifier = Modifier
-                    .size(61.dp)
+                    .size(56.dp)
                     .scale(innerScale)
                     .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                if (leicaFrameEnabled) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(UltraColors.LeicaRed.copy(alpha = 0.85f))
-                    )
-                }
-            }
+                    .background(Color.White)
+            )
         }
 
-        // Flip Camera Action Slot
+        // Flip Camera minimal translucent circle
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(UltraColors.PillTranslucent)
-                .border(0.75.dp, UltraColors.Hairline, CircleShape)
+                .background(Color(0xFF17171B))
                 .clickable(onClick = onFlipCameraClick),
             contentAlignment = Alignment.Center
         ) {
-            FlipCameraUltraIcon(size = 22.dp)
+            FlipCameraUltraIcon(size = 20.dp)
         }
     }
 }

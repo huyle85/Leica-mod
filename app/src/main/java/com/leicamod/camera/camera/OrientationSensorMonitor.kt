@@ -45,8 +45,8 @@ fun rememberOrientationMonitor(): OrientationState {
                 rollState.floatValue = degrees
 
                 rotationState.intValue = when {
-                    degrees > 45f && degrees <= 135f -> Surface.ROTATION_270
-                    degrees < -45f && degrees >= -135f -> Surface.ROTATION_90
+                    degrees > 45f && degrees <= 135f -> Surface.ROTATION_90
+                    degrees < -45f && degrees >= -135f -> Surface.ROTATION_270
                     degrees > 135f || degrees < -135f -> Surface.ROTATION_180
                     else -> Surface.ROTATION_0
                 }

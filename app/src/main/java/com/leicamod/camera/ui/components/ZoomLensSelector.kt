@@ -1,17 +1,19 @@
 package com.leicamod.camera.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,30 +34,34 @@ fun ZoomLensSelector(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(UltraColors.PillTranslucent)
-            .border(0.6.dp, UltraColors.Hairline, RoundedCornerShape(22.dp))
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x660B0B0E))
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEach { lens ->
             val isSelected = lens == selectedLens
+            val interaction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) Color.White.copy(alpha = 0.16f) else Color.Transparent)
-                    .clickable { onSelectLens(lens) }
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .background(if (isSelected) Color(0x38FFFFFF) else Color.Transparent)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null
+                    ) { onSelectLens(lens) },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (isSelected) "${lens.equivMm}mm" else lens.zoomLabel,
-                    style = MaterialTheme.typography.labelMedium.withTabularNumbers().copy(
-                        fontSize = 11.5.sp,
+                    text = lens.zoomLabel,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(
+                        fontSize = if (isSelected) 11.sp else 10.5.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                     ),
-                    color = if (isSelected) UltraColors.LeicaAmber else UltraColors.TextSecondary
+                    color = if (isSelected) UltraColors.LeicaAmber else Color.White.copy(alpha = 0.78f)
                 )
             }
         }

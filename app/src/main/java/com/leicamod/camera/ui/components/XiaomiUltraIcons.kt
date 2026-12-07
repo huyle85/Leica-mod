@@ -35,7 +35,7 @@ fun FlashUltraIcon(
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val strokeWidth = w * 0.085f
+        val strokeWidth = w * 0.068f
 
         val bolt = Path().apply {
             moveTo(w * 0.56f, h * 0.10f)
@@ -89,7 +89,7 @@ fun GridLevelUltraIcon(
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val stroke = w * 0.08f
+        val stroke = w * 0.068f
         val pad = w * 0.16f
         val third1 = pad + (w - 2 * pad) * 0.34f
         val third2 = pad + (w - 2 * pad) * 0.66f
@@ -120,7 +120,7 @@ fun SettingsUltraIcon(
         val h = this.size.height
         val cx = w / 2f
         val cy = h / 2f
-        val stroke = w * 0.085f
+        val stroke = w * 0.068f
 
         drawCircle(
             color = tint,
@@ -154,7 +154,7 @@ fun FlipCameraUltraIcon(
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val stroke = w * 0.085f
+        val stroke = w * 0.068f
 
         drawArc(
             color = tint,

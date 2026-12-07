@@ -234,7 +234,7 @@ fun CameraScreen(
             ViewfinderFrame(
                 aspectRatio = state.aspectRatio,
                 showGridAndLevel = state.showGridAndLevel,
-                leicaFrameEnabled = state.leicaFrameSettings.enabled,
+                showTelemetryOverlay = state.mode != CameraMode.PHOTO,
                 telemetry = state.telemetryPreview,
                 rollDegrees = orientation.rollDegrees,
                 focusTapOffset = focusTapOffset,
@@ -273,7 +273,7 @@ fun CameraScreen(
                                     val intent = Intent(
                                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                         Uri.fromParts("package", context.packageName, null)
-                                    )
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     context.startActivity(intent)
                                 }
                             }
@@ -282,7 +282,7 @@ fun CameraScreen(
                             val intent = Intent(
                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.fromParts("package", context.packageName, null)
-                            )
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             context.startActivity(intent)
                         }
                     )

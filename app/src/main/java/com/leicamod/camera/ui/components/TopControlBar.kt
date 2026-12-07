@@ -1,22 +1,22 @@
 package com.leicamod.camera.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,77 +44,71 @@ fun TopControlBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(UltraColors.SurfaceTranslucent)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .background(UltraColors.PureBlack)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Aspect Ratio pill (4:3 / 16:9 / FULL)
+        // Aspect Ratio minimal text button (4:3 / 16:9 / FULL)
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(UltraColors.PillTranslucent)
-                .border(0.75.dp, UltraColors.Hairline, RoundedCornerShape(14.dp))
+                .clip(CircleShape)
                 .clickable(onClick = onCycleAspectRatio)
-                .padding(horizontal = 11.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = aspectRatio.label,
-                style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
+                style = MaterialTheme.typography.labelMedium.withTabularNumbers().copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                ),
                 color = UltraColors.TextPrimary
             )
         }
 
         // Flash toggle
-        TopIconButton(
-            onClick = onCycleFlash
-        ) {
-            FlashUltraIcon(flashMode = flashMode)
+        TopIconButton(onClick = onCycleFlash) {
+            FlashUltraIcon(flashMode = flashMode, size = 19.dp)
         }
 
-        // Grid + spirit level toggle
-        TopIconButton(
-            onClick = onToggleGrid
-        ) {
-            GridLevelUltraIcon(active = showGridAndLevel)
+        // Grid + leveler toggle
+        TopIconButton(onClick = onToggleGrid) {
+            GridLevelUltraIcon(active = showGridAndLevel, size = 19.dp)
         }
 
-        // Quick Leica watermark toggle pill
+        // Ultra-clean Leica badge toggle (no bulky border box)
+        val interaction = remember { MutableInteractionSource() }
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (leicaFrameEnabled) UltraColors.LeicaCrimson.copy(alpha = 0.22f)
-                    else UltraColors.PillTranslucent
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onToggleLeicaFrame
                 )
-                .border(
-                    width = 0.85.dp,
-                    color = if (leicaFrameEnabled) UltraColors.LeicaRed else UltraColors.Hairline,
-                    shape = RoundedCornerShape(14.dp)
-                )
-                .clickable(onClick = onToggleLeicaFrame)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LeicaFrameBadgeIcon(enabled = leicaFrameEnabled, size = 15.dp)
-            Spacer(modifier = Modifier.width(5.dp))
+            Canvas(modifier = Modifier.size(6.dp)) {
+                drawCircle(
+                    color = if (leicaFrameEnabled) UltraColors.LeicaRed else UltraColors.TextMuted
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "LEICA",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.5.sp,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
+                    letterSpacing = 1.4.sp
                 ),
-                color = if (leicaFrameEnabled) UltraColors.TextPrimary else UltraColors.TextSecondary
+                color = if (leicaFrameEnabled) UltraColors.TextPrimary else UltraColors.TextMuted
             )
         }
 
         // Settings button
-        TopIconButton(
-            onClick = onOpenSettings
-        ) {
-            SettingsUltraIcon()
+        TopIconButton(onClick = onOpenSettings) {
+            SettingsUltraIcon(size = 19.dp)
         }
     }
 }
@@ -126,7 +120,7 @@ private fun TopIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center

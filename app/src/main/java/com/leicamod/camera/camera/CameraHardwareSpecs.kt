@@ -93,6 +93,12 @@ object CameraHardwareSpecs {
         if (capabilities.maxZoomRatio >= 3.0f) {
             list += FocalLensOption.TELE_3X
         }
+        if (capabilities.maxZoomRatio >= 5.0f) {
+            list += FocalLensOption.TELE_5X
+        }
+        if (capabilities.maxZoomRatio >= 9.5f) {
+            list += FocalLensOption.TELE_10X
+        }
         return list
     }
 

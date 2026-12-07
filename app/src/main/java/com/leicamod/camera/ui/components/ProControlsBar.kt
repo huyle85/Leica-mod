@@ -4,8 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,8 +63,8 @@ fun ProControlsBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(UltraColors.DeepObsidian.copy(alpha = 0.92f))
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .background(UltraColors.PureBlack)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         AnimatedVisibility(
             visible = activeParam != null,
@@ -88,9 +90,12 @@ fun ProControlsBar(
             }
         }
 
+        // Borderless airy Xiaomi Ultra Pro parameter row
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             ProParamType.entries.forEach { param ->
@@ -116,7 +121,7 @@ fun ProControlsBar(
                     } ?: "AF"
                 }
 
-                ProParamChip(
+                ProParamMinimalItem(
                     shortLabel = param.shortLabel,
                     valueLabel = valueLabel,
                     isSelected = isSelected,
@@ -127,31 +132,25 @@ fun ProControlsBar(
             }
 
             if (proSettings.isAnyManual) {
-                Box(
+                Text(
+                    text = "RST",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = UltraColors.LeicaRed,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(UltraColors.LeicaCrimson.copy(alpha = 0.25f))
-                        .border(0.75.dp, UltraColors.LeicaRed, RoundedCornerShape(10.dp))
+                        .clip(CircleShape)
                         .clickable(onClick = onResetAll)
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "RST",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = UltraColors.TextPrimary
-                    )
-                }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ProParamChip(
+private fun ProParamMinimalItem(
     shortLabel: String,
     valueLabel: String,
     isSelected: Boolean,
@@ -159,37 +158,49 @@ private fun ProParamChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = when {
-        isSelected -> UltraColors.LeicaRed
-        isManual -> UltraColors.LeicaAmber.copy(alpha = 0.7f)
-        else -> UltraColors.Hairline
-    }
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) UltraColors.SurfaceDark else UltraColors.PureBlack)
-            .border(0.8.dp, borderColor, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 5.dp, horizontal = 4.dp),
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = shortLabel,
             style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(
                 fontSize = 9.5.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp
             ),
-            color = if (isManual || isSelected) UltraColors.LeicaAmber else UltraColors.TextMuted
+            color = if (isSelected) UltraColors.TextPrimary else UltraColors.TextMuted
         )
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = valueLabel,
             maxLines = 1,
             style = MaterialTheme.typography.labelMedium.withTabularNumbers().copy(
-                fontSize = 11.sp,
-                fontWeight = if (isManual) FontWeight.Bold else FontWeight.Medium
+                fontSize = 11.5.sp,
+                fontWeight = if (isManual || isSelected) FontWeight.SemiBold else FontWeight.Medium
             ),
-            color = UltraColors.TextPrimary
+            color = when {
+                isSelected -> UltraColors.LeicaRed
+                isManual -> UltraColors.LeicaAmber
+                else -> UltraColors.TextPrimary
+            }
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .width(12.dp)
+                .height(1.5.dp)
+                .background(
+                    if (isSelected) UltraColors.LeicaRed else Color.Transparent,
+                    RoundedCornerShape(1.dp)
+                )
         )
     }
 }
@@ -213,11 +224,10 @@ private fun ProActiveSliderPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(UltraColors.SurfaceTranslucent)
-            .border(0.6.dp, UltraColors.Hairline, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(bottom = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF101014))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -226,13 +236,13 @@ private fun ProActiveSliderPanel(
         ) {
             Text(
                 text = param.displayName,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = UltraColors.TextSecondary
             )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val readOut = when (param) {
                     ProParamType.EV -> CameraFormatters.formatEv(proSettings.evStops)
@@ -245,25 +255,22 @@ private fun ProActiveSliderPanel(
                 }
                 Text(
                     text = readOut,
-                    style = MaterialTheme.typography.labelMedium.withTabularNumbers(),
+                    style = MaterialTheme.typography.labelSmall.withTabularNumbers().copy(fontWeight = FontWeight.SemiBold),
                     color = UltraColors.LeicaAmber
                 )
-                Box(
+                Text(
+                    text = "AUTO",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = UltraColors.TextPrimary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.10f))
                         .clickable(onClick = onAutoReset)
                         .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = "AUTO",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = UltraColors.TextPrimary
-                    )
-                }
+                )
             }
         }
 
@@ -336,9 +343,9 @@ private fun ProActiveSliderPanel(
 
 @Composable
 private fun proSliderColors() = SliderDefaults.colors(
-    thumbColor = UltraColors.LeicaRed,
+    thumbColor = UltraColors.TextPrimary,
     activeTrackColor = UltraColors.LeicaRed,
-    inactiveTrackColor = Color.White.copy(alpha = 0.2f),
-    activeTickColor = Color.White.copy(alpha = 0.6f),
-    inactiveTickColor = Color.White.copy(alpha = 0.2f)
+    inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+    activeTickColor = Color.White.copy(alpha = 0.4f),
+    inactiveTickColor = Color.White.copy(alpha = 0.16f)
 )

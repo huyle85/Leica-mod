@@ -19,11 +19,14 @@ class CameraUiStateTest {
         assertEquals(24, viewModel.uiState.value.telemetryPreview.focalMm)
 
         viewModel.selectMode(CameraMode.PRO)
-        viewModel.selectLens(FocalLensOption.TELE_3X)
+        viewModel.selectLens(FocalLensOption.TELE_5X)
 
         assertEquals(CameraMode.PRO, viewModel.uiState.value.mode)
-        assertEquals(FocalLensOption.TELE_3X, viewModel.uiState.value.activeLens)
-        assertEquals(72, viewModel.uiState.value.telemetryPreview.focalMm)
+        assertEquals(FocalLensOption.TELE_5X, viewModel.uiState.value.activeLens)
+        assertEquals(120, viewModel.uiState.value.telemetryPreview.focalMm)
+
+        viewModel.selectLens(FocalLensOption.TELE_10X)
+        assertEquals(240, viewModel.uiState.value.telemetryPreview.focalMm)
     }
 
     @Test

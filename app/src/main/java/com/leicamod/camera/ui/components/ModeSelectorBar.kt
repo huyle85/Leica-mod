@@ -35,8 +35,8 @@ fun ModeSelectorBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+            .padding(top = 6.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CameraMode.entries.forEach { mode ->
@@ -48,22 +48,22 @@ fun ModeSelectorBar(
                         interactionSource = interactionSource,
                         indication = null
                     ) { onSelectMode(mode) }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = mode.label,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 14.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        letterSpacing = 0.4.sp
+                        fontSize = 13.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        letterSpacing = 0.3.sp
                     ),
                     color = if (selected) UltraColors.TextPrimary else UltraColors.TextMuted
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
-                        .size(4.5.dp)
+                        .size(4.dp)
                         .clip(CircleShape)
                         .background(
                             if (selected) UltraColors.LeicaRed else UltraColors.PureBlack

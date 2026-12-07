@@ -17,7 +17,7 @@
 - **Bố cục máy ảnh gọn gàng:**
   - Thanh trên: Chuyển tỷ lệ (`4:3`, `16:9`, `FULL`), Flash (`OFF` / `AUTO` / `ON` / `TORCH`), Lưới 1/3 + thước cân bằng đường chân trời theo cảm biến gia tốc, nút bật/tắt nhanh khung `LEICA`, và nút Cài đặt.
   - Khung ngắm trung tâm có lấy nét chạm (`tap-to-focus`) và HUD thông số trực tiếp.
-  - Dải tiêu cự nhanh (`0.6`, `1x`, `2x`, `3x`) quy đổi sang tiêu cự `mm`.
+  - Dải tiêu cự nhanh (`0.6x`, `1x`, `2x`, `3x`, `5x`, `10x`) tự lọc theo phần cứng máy.
   - Thanh chuyển 3 chế độ chụp: **Chụp thường**, **Pro**, **LUT**.
 
 ### 2. Luồng Camera thực tế, Chụp thường & Chế độ Pro

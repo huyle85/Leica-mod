@@ -36,10 +36,12 @@ enum class FocalLensOption(
     val zoomRatio: Float,
     val equivMm: Int
 ) {
-    ULTRA_WIDE("0.6", 0.6f, 14),
+    ULTRA_WIDE("0.6x", 0.6f, 14),
     MAIN_1X("1x", 1.0f, 24),
     TELE_2X("2x", 2.0f, 48),
-    TELE_3X("3x", 3.0f, 75)
+    TELE_3X("3x", 3.0f, 72),
+    TELE_5X("5x", 5.0f, 120),
+    TELE_10X("10x", 10.0f, 240)
 }
 
 enum class LeicaFrameStyle(val label: String) {
