@@ -23,7 +23,7 @@ class CameraUiStateTest {
 
         assertEquals(CameraMode.PRO, viewModel.uiState.value.mode)
         assertEquals(FocalLensOption.TELE_3X, viewModel.uiState.value.activeLens)
-        assertEquals(75, viewModel.uiState.value.telemetryPreview.focalMm)
+        assertEquals(72, viewModel.uiState.value.telemetryPreview.focalMm)
     }
 
     @Test

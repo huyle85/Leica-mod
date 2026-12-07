@@ -1,9 +1,16 @@
 package com.leicamod.camera.ui.camera
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
+import com.leicamod.camera.camera.CameraHardwareSpecs
+import com.leicamod.camera.data.model.CameraFormatters
+import com.leicamod.camera.data.model.CameraHardwareCapabilities
 import com.leicamod.camera.data.model.CameraMode
+import com.leicamod.camera.data.model.CameraTelemetryPreview
 import com.leicamod.camera.data.model.CameraUiState
 import com.leicamod.camera.data.model.FocalLensOption
+import com.leicamod.camera.data.model.LiveCameraSessionData
+import com.leicamod.camera.data.model.ProParamType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +22,17 @@ class CameraViewModel : ViewModel() {
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
     fun selectMode(mode: CameraMode) {
-        _uiState.update { it.copy(mode = mode, statusBanner = null) }
+        _uiState.update { state ->
+            state.copy(
+                mode = mode,
+                proSettings = if (mode != CameraMode.PRO) {
+                    state.proSettings.copy(activeParam = null)
+                } else {
+                    state.proSettings
+                },
+                statusBanner = null
+            )
+        }
     }
 
     fun cycleAspectRatio() {
@@ -32,11 +49,129 @@ class CameraViewModel : ViewModel() {
 
     fun selectLens(lens: FocalLensOption) {
         _uiState.update { state ->
+            val equiv = CameraFormatters.compute35mmEquivalent(
+                physicalFocalMm = state.capabilities.baseFocalLengthMm,
+                sensorWidthMm = state.capabilities.sensorWidthMm,
+                zoomRatio = lens.zoomRatio
+            )
             state.copy(
                 activeLens = lens,
-                telemetryPreview = state.telemetryPreview.copy(focalMm = lens.equivMm)
+                telemetryPreview = state.telemetryPreview.copy(focalMm = equiv)
             )
         }
+    }
+
+    fun onCapabilitiesReady(capabilities: CameraHardwareCapabilities) {
+        _uiState.update { state ->
+            val lenses = CameraHardwareSpecs.availableLensOptions(capabilities, state.isFrontCamera)
+            val safeLens = if (state.activeLens in lenses) state.activeLens else FocalLensOption.MAIN_1X
+            state.copy(
+                capabilities = capabilities,
+                availableLenses = lenses,
+                activeLens = safeLens
+            )
+        }
+    }
+
+    fun onLiveTelemetry(session: LiveCameraSessionData) {
+        _uiState.update { state ->
+            val pro = state.proSettings
+            val displayIso = if (state.mode == CameraMode.PRO && pro.isoOverride != null) {
+                pro.isoOverride
+            } else {
+                session.iso
+            }
+            val displayShutter = if (state.mode == CameraMode.PRO && pro.shutterNsOverride != null) {
+                pro.shutterNsOverride
+            } else {
+                session.shutterNs
+            }
+            val displayEv = if (state.mode == CameraMode.PRO) pro.evStops else session.evStops
+            state.copy(
+                liveSession = session,
+                telemetryPreview = CameraTelemetryPreview(
+                    focalMm = session.focalMm35Equiv,
+                    aperture = CameraFormatters.formatAperture(session.aperture),
+                    shutter = CameraFormatters.formatShutter(displayShutter),
+                    iso = displayIso,
+                    evDisplay = CameraFormatters.formatEv(displayEv)
+                )
+            )
+        }
+    }
+
+    fun selectProParam(param: ProParamType?) {
+        _uiState.update { it.copy(proSettings = it.proSettings.copy(activeParam = param)) }
+    }
+
+    fun updateProEv(evStops: Float) {
+        _uiState.update { state ->
+            state.copy(
+                proSettings = state.proSettings.copy(
+                    evStops = evStops,
+                    isoOverride = null,
+                    shutterNsOverride = null
+                )
+            )
+        }
+    }
+
+    fun updateProIso(iso: Int?) {
+        _uiState.update { it.copy(proSettings = it.proSettings.copy(isoOverride = iso)) }
+    }
+
+    fun updateProShutter(shutterNs: Long?) {
+        _uiState.update { it.copy(proSettings = it.proSettings.copy(shutterNsOverride = shutterNs)) }
+    }
+
+    fun updateProWb(kelvin: Int?) {
+        _uiState.update { it.copy(proSettings = it.proSettings.copy(wbKelvin = kelvin)) }
+    }
+
+    fun updateProFocus(focusNormalized: Float?) {
+        _uiState.update { it.copy(proSettings = it.proSettings.copy(focusNormalized = focusNormalized)) }
+    }
+
+    fun resetProParam(param: ProParamType) {
+        _uiState.update { it.copy(proSettings = it.proSettings.resetParam(param)) }
+    }
+
+    fun resetAllProParams() {
+        _uiState.update { state ->
+            state.copy(
+                proSettings = state.proSettings.copy(
+                    evStops = 0f,
+                    isoOverride = null,
+                    shutterNsOverride = null,
+                    wbKelvin = null,
+                    focusNormalized = null
+                )
+            )
+        }
+    }
+
+    fun setCapturing(capturing: Boolean) {
+        _uiState.update { it.copy(isCapturing = capturing) }
+    }
+
+    fun onPhotoSaved(uri: Uri, message: String) {
+        _uiState.update {
+            it.copy(
+                isCapturing = false,
+                lastSavedPhotoUri = uri,
+                statusBanner = message
+            )
+        }
+    }
+
+    fun updateLatestGalleryUri(uri: Uri?) {
+        if (uri != null) {
+            _uiState.update { it.copy(lastSavedPhotoUri = uri) }
+        }
+    }
+
+    fun setGalleryPreviewOpen(open: Boolean) {
+        _uiState.update { it.copy(isGalleryPreviewOpen = open) }
     }
 
     fun toggleLeicaFrame() {
@@ -55,12 +190,15 @@ class CameraViewModel : ViewModel() {
 
     fun flipCamera() {
         _uiState.update { state ->
-            state.copy(isFrontCamera = !state.isFrontCamera)
+            state.copy(
+                isFrontCamera = !state.isFrontCamera,
+                activeLens = FocalLensOption.MAIN_1X
+            )
         }
     }
 
     fun showTransientMessage(message: String) {
-        _uiState.update { it.copy(statusBanner = message) }
+        _uiState.update { it.copy(statusBanner = message, isCapturing = false) }
     }
 
     fun dismissBanner() {

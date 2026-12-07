@@ -1,6 +1,10 @@
 package com.leicamod.camera.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,25 +16,31 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.leicamod.camera.data.model.AspectRatioMode
 import com.leicamod.camera.data.model.CameraTelemetryPreview
 import com.leicamod.camera.ui.theme.UltraColors
 import com.leicamod.camera.ui.theme.withTabularNumbers
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun ViewfinderFrame(
@@ -38,6 +48,8 @@ fun ViewfinderFrame(
     showGridAndLevel: Boolean,
     leicaFrameEnabled: Boolean,
     telemetry: CameraTelemetryPreview,
+    rollDegrees: Float = 0f,
+    focusTapOffset: Offset? = null,
     modifier: Modifier = Modifier,
     previewContent: @Composable BoxScope.() -> Unit = { ViewfinderPlaceholderContent() }
 ) {
@@ -60,7 +72,39 @@ fun ViewfinderFrame(
             previewContent()
 
             if (showGridAndLevel) {
-                RuleOfThirdsAndLevelOverlay(modifier = Modifier.fillMaxSize())
+                RuleOfThirdsAndLevelOverlay(
+                    rollDegrees = rollDegrees,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // Focus reticle when user taps viewfinder
+            AnimatedVisibility(
+                visible = focusTapOffset != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                focusTapOffset?.let { pos ->
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    (pos.x - 32.dp.toPx()).roundToInt(),
+                                    (pos.y - 32.dp.toPx()).roundToInt()
+                                )
+                            }
+                            .size(64.dp)
+                            .border(1.5.dp, UltraColors.LeicaAmber, RoundedCornerShape(4.dp))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(6.dp)
+                                .background(UltraColors.LeicaRed, RoundedCornerShape(3.dp))
+                        )
+                    }
+                }
             }
 
             // Telemetry badge matching Xiaomi Leica HUD
@@ -76,7 +120,7 @@ fun ViewfinderFrame(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (leicaFrameEnabled) {
-                    Canvas(modifier = Modifier.padding(end = 1.dp)) {
+                    Canvas(modifier = Modifier.size(6.dp)) {
                         drawCircle(
                             color = UltraColors.LeicaRed,
                             radius = 3.dp.toPx()
@@ -124,7 +168,7 @@ private fun ViewfinderPlaceholderContent() {
                 color = UltraColors.TextMuted
             )
             Text(
-                text = "Khung ngắm sẵn sàng kết nối CameraX",
+                text = "Đang khởi tạo luồng Camera...",
                 style = MaterialTheme.typography.bodyMedium,
                 color = UltraColors.TextSecondary
             )
@@ -133,7 +177,16 @@ private fun ViewfinderPlaceholderContent() {
 }
 
 @Composable
-private fun RuleOfThirdsAndLevelOverlay(modifier: Modifier = Modifier) {
+private fun RuleOfThirdsAndLevelOverlay(
+    rollDegrees: Float,
+    modifier: Modifier = Modifier
+) {
+    val animatedAngle by animateFloatAsState(
+        targetValue = rollDegrees.coerceIn(-45f, 45f),
+        label = "horizonAngle"
+    )
+    val isLevel = abs(animatedAngle) < 1.2f
+
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -146,14 +199,18 @@ private fun RuleOfThirdsAndLevelOverlay(modifier: Modifier = Modifier) {
             drawLine(lineColor, Offset(0f, h / 3f), Offset(w, h / 3f), stroke)
             drawLine(lineColor, Offset(0f, 2f * h / 3f), Offset(w, 2f * h / 3f), stroke)
 
-            // Center horizon spirit level ticks
             val cx = w / 2f
             val cy = h / 2f
-            val tickColor = Color.White.copy(alpha = 0.45f)
-            drawLine(tickColor, Offset(cx - 32.dp.toPx(), cy), Offset(cx - 12.dp.toPx(), cy), 1.dp.toPx())
-            drawLine(tickColor, Offset(cx + 12.dp.toPx(), cy), Offset(cx + 32.dp.toPx(), cy), 1.dp.toPx())
+            val refColor = Color.White.copy(alpha = 0.35f)
+            drawLine(refColor, Offset(cx - 34.dp.toPx(), cy), Offset(cx - 14.dp.toPx(), cy), 1.dp.toPx())
+            drawLine(refColor, Offset(cx + 14.dp.toPx(), cy), Offset(cx + 34.dp.toPx(), cy), 1.dp.toPx())
+
+            val levelColor = if (isLevel) UltraColors.LeicaAmber else Color.White.copy(alpha = 0.8f)
+            rotate(degrees = -animatedAngle, pivot = Offset(cx, cy)) {
+                drawLine(levelColor, Offset(cx - 24.dp.toPx(), cy), Offset(cx + 24.dp.toPx(), cy), 1.5.dp.toPx())
+            }
             drawCircle(
-                color = UltraColors.LeicaRed.copy(alpha = 0.75f),
+                color = if (isLevel) UltraColors.LeicaAmber else UltraColors.LeicaRed.copy(alpha = 0.8f),
                 radius = 2.dp.toPx(),
                 center = Offset(cx, cy)
             )

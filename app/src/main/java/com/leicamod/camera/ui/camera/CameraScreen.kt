@@ -1,7 +1,17 @@
 package com.leicamod.camera.ui.camera
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,35 +26,137 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.leicamod.camera.camera.LeicaCameraController
+import com.leicamod.camera.camera.MediaStoreSaver
+import com.leicamod.camera.camera.rememberOrientationMonitor
 import com.leicamod.camera.data.model.CameraMode
-import com.leicamod.camera.data.model.FocalLensOption
+import com.leicamod.camera.data.model.ProCameraSettings
 import com.leicamod.camera.ui.components.BottomShutterDeck
 import com.leicamod.camera.ui.components.ModeSelectorBar
+import com.leicamod.camera.ui.components.PhotoPreviewDialog
+import com.leicamod.camera.ui.components.ProControlsBar
 import com.leicamod.camera.ui.components.TopControlBar
 import com.leicamod.camera.ui.components.ViewfinderFrame
 import com.leicamod.camera.ui.components.ZoomLensSelector
 import com.leicamod.camera.ui.theme.UltraColors
 import com.leicamod.camera.ui.theme.withTabularNumbers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun CameraScreen(
     viewModel: CameraViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val orientation = rememberOrientationMonitor()
+
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasCameraPermission = granted
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+        viewModel.updateLatestGalleryUri(MediaStoreSaver.findLatestPhotoUri(context))
+    }
+
+    val cameraController = remember { LeicaCameraController(context) }
+    val previewView = remember {
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            cameraController.release()
+        }
+    }
+
+    var focusTapOffset by remember { mutableStateOf<Offset?>(null) }
+
+    LaunchedEffect(focusTapOffset) {
+        if (focusTapOffset != null) {
+            delay(1600)
+            focusTapOffset = null
+        }
+    }
 
     LaunchedEffect(state.statusBanner) {
         if (state.statusBanner != null) {
             delay(2000)
             viewModel.dismissBanner()
+        }
+    }
+
+    LaunchedEffect(hasCameraPermission, state.isFrontCamera, state.aspectRatio) {
+        if (!hasCameraPermission) return@LaunchedEffect
+        cameraController.bindCamera(
+            lifecycleOwner = lifecycleOwner,
+            surfaceProvider = previewView.surfaceProvider,
+            isFrontCamera = state.isFrontCamera,
+            aspectRatio = state.aspectRatio,
+            flashMode = state.flashMode,
+            initialZoomRatio = state.activeLens.zoomRatio,
+            onCapabilitiesReady = viewModel::onCapabilitiesReady,
+            onLiveTelemetry = viewModel::onLiveTelemetry,
+            onError = viewModel::showTransientMessage
+        )
+    }
+
+    LaunchedEffect(state.flashMode) {
+        if (hasCameraPermission) cameraController.updateFlash(state.flashMode)
+    }
+
+    LaunchedEffect(state.activeLens) {
+        if (hasCameraPermission) cameraController.setZoomRatio(state.activeLens.zoomRatio)
+    }
+
+    LaunchedEffect(orientation.targetRotation) {
+        if (hasCameraPermission) cameraController.updateTargetRotation(orientation.targetRotation)
+    }
+
+    LaunchedEffect(state.mode, state.proSettings) {
+        if (!hasCameraPermission) return@LaunchedEffect
+        if (state.mode == CameraMode.PRO) {
+            cameraController.applyProSettings(state.proSettings)
+        } else {
+            cameraController.applyProSettings(ProCameraSettings())
         }
     }
 
@@ -77,10 +189,36 @@ fun CameraScreen(
                 showGridAndLevel = state.showGridAndLevel,
                 leicaFrameEnabled = state.leicaFrameSettings.enabled,
                 telemetry = state.telemetryPreview,
+                rollDegrees = orientation.rollDegrees,
+                focusTapOffset = focusTapOffset,
                 modifier = Modifier.fillMaxSize()
-            )
+            ) {
+                if (hasCameraPermission) {
+                    AndroidView(
+                        factory = { previewView },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectTapGestures { offset ->
+                                    focusTapOffset = offset
+                                    cameraController.tapToFocus(previewView, offset.x, offset.y)
+                                }
+                            }
+                    )
+                } else {
+                    CameraPermissionPrompt(
+                        onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        onOpenAppSettings = {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null)
+                            )
+                            context.startActivity(intent)
+                        }
+                    )
+                }
+            }
 
-            // Status toast inside viewfinder
             state.statusBanner?.let { banner ->
                 Box(
                     modifier = Modifier
@@ -99,32 +237,43 @@ fun CameraScreen(
                 }
             }
 
-            // Focal lens strip anchored cleanly above bottom controls
-            ZoomLensSelector(
-                options = FocalLensOption.entries,
-                selectedLens = state.activeLens,
-                onSelectLens = viewModel::selectLens,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp)
-            )
+            if (hasCameraPermission) {
+                ZoomLensSelector(
+                    options = state.availableLenses,
+                    selectedLens = state.activeLens,
+                    onSelectLens = viewModel::selectLens,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 12.dp)
+                )
+            }
         }
 
-        // Mode indicator hint strip (Pro / LUT quick slot)
-        if (state.mode != CameraMode.PHOTO) {
+        if (state.mode == CameraMode.PRO) {
+            ProControlsBar(
+                proSettings = state.proSettings,
+                capabilities = state.capabilities,
+                liveIso = state.liveSession.iso,
+                liveShutterNs = state.liveSession.shutterNs,
+                onSelectParam = viewModel::selectProParam,
+                onUpdateEv = viewModel::updateProEv,
+                onUpdateIso = viewModel::updateProIso,
+                onUpdateShutter = viewModel::updateProShutter,
+                onUpdateWb = viewModel::updateProWb,
+                onUpdateFocus = viewModel::updateProFocus,
+                onResetParam = viewModel::resetProParam,
+                onResetAll = viewModel::resetAllProParams
+            )
+        } else if (state.mode == CameraMode.LUT) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(UltraColors.DeepObsidian)
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (state.mode == CameraMode.PRO) {
-                        "PRO: EV ${state.telemetryPreview.evDisplay} · ISO ${state.telemetryPreview.iso} · ${state.telemetryPreview.shutter}"
-                    } else {
-                        "LUT: Original (85%) · Đợi kết nối bộ lọc màu"
-                    },
+                    text = "LUT: Original (85%) · Đang chuẩn bị bộ xử lý màu",
                     style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
                     color = UltraColors.LeicaAmber
                 )
@@ -145,15 +294,104 @@ fun CameraScreen(
             BottomShutterDeck(
                 mode = state.mode,
                 leicaFrameEnabled = state.leicaFrameSettings.enabled,
+                isCapturing = state.isCapturing,
+                lastSavedPhotoUri = state.lastSavedPhotoUri,
                 onShutterClick = {
-                    viewModel.showTransientMessage("Đã mô phỏng chụp (${state.mode.label})")
+                    if (!hasCameraPermission) {
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                        return@BottomShutterDeck
+                    }
+                    if (state.isCapturing) return@BottomShutterDeck
+                    viewModel.setCapturing(true)
+                    scope.launch {
+                        cameraController.capturePhoto(
+                            aspectRatio = state.aspectRatio,
+                            isFrontCamera = state.isFrontCamera,
+                            proSettings = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()
+                        ).onSuccess { payload ->
+                            val saved = MediaStoreSaver.saveBitmapToGallery(
+                                context = context,
+                                bitmap = payload.bitmap,
+                                sourceExifPath = payload.tempExifFile.absolutePath
+                            )
+                            payload.bitmap.recycle()
+                            payload.tempExifFile.delete()
+                            saved.onSuccess { res ->
+                                viewModel.onPhotoSaved(res.uri, "Đã lưu ảnh: ${res.displayName}")
+                            }.onFailure { err ->
+                                viewModel.showTransientMessage("Lỗi lưu ảnh: ${err.localizedMessage}")
+                            }
+                        }.onFailure { err ->
+                            viewModel.showTransientMessage("Lỗi chụp ảnh: ${err.localizedMessage}")
+                        }
+                    }
                 },
                 onGalleryClick = {
-                    viewModel.showTransientMessage("Chưa có ảnh trong phiên hiện tại")
+                    if (state.lastSavedPhotoUri != null) {
+                        viewModel.setGalleryPreviewOpen(true)
+                    } else {
+                        viewModel.showTransientMessage("Chưa có ảnh nào trong thư viện")
+                    }
                 },
                 onFlipCameraClick = viewModel::flipCamera
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
+    }
+
+    if (state.isGalleryPreviewOpen && state.lastSavedPhotoUri != null) {
+        PhotoPreviewDialog(
+            photoUri = state.lastSavedPhotoUri!!,
+            onDismiss = { viewModel.setGalleryPreviewOpen(false) }
+        )
+    }
+}
+
+@Composable
+private fun CameraPermissionPrompt(
+    onRequestPermission: () -> Unit,
+    onOpenAppSettings: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(UltraColors.DeepObsidian)
+            .padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Cần quyền truy cập Camera",
+            style = MaterialTheme.typography.titleMedium,
+            color = UltraColors.TextPrimary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "LeicaMod cần quyền máy ảnh để hiển thị khung ngắm trực tiếp, điều chỉnh Pro và chụp ảnh.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = UltraColors.TextSecondary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(18.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(UltraColors.LeicaRed)
+                .clickable(onClick = onRequestPermission)
+                .padding(horizontal = 22.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = "Cấp quyền Camera",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = UltraColors.TextPrimary
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "Mở Cài đặt ứng dụng",
+            style = MaterialTheme.typography.labelSmall,
+            color = UltraColors.TextMuted,
+            modifier = Modifier.clickable(onClick = onOpenAppSettings).padding(6.dp)
+        )
     }
 }

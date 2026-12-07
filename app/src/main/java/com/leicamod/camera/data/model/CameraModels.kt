@@ -1,5 +1,7 @@
 package com.leicamod.camera.data.model
 
+import android.net.Uri
+
 enum class CameraMode(val label: String) {
     PHOTO("Chụp thường"),
     PRO("Pro"),
@@ -68,9 +70,16 @@ data class CameraUiState(
     val flashMode: FlashMode = FlashMode.OFF,
     val showGridAndLevel: Boolean = true,
     val activeLens: FocalLensOption = FocalLensOption.MAIN_1X,
+    val availableLenses: List<FocalLensOption> = FocalLensOption.entries,
     val isFrontCamera: Boolean = false,
+    val isCapturing: Boolean = false,
+    val capabilities: CameraHardwareCapabilities = CameraHardwareCapabilities(),
+    val liveSession: LiveCameraSessionData = LiveCameraSessionData(),
+    val proSettings: ProCameraSettings = ProCameraSettings(),
     val leicaFrameSettings: LeicaFrameSettings = LeicaFrameSettings(),
     val telemetryPreview: CameraTelemetryPreview = CameraTelemetryPreview(),
+    val lastSavedPhotoUri: Uri? = null,
+    val isGalleryPreviewOpen: Boolean = false,
     val isSettingsOpen: Boolean = false,
     val statusBanner: String? = null
 )
