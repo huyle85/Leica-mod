@@ -1,6 +1,8 @@
 package com.leicamod.camera
 
+import com.leicamod.camera.camera.CameraHardwareSpecs
 import com.leicamod.camera.data.model.CameraFormatters
+import com.leicamod.camera.data.model.CameraHardwareCapabilities
 import com.leicamod.camera.data.model.ProCameraSettings
 import com.leicamod.camera.data.model.ProParamType
 import org.junit.Assert.assertEquals
@@ -17,6 +19,10 @@ class ProCameraFormattersTest {
         assertEquals("1/1000s", CameraFormatters.formatShutter(1_000_000L))
         assertEquals("0.5s", CameraFormatters.formatShutter(500_000_000L))
         assertEquals("2s", CameraFormatters.formatShutter(2_000_000_000L))
+        assertEquals("30s", CameraFormatters.formatShutter(30_000_000_000L))
+
+        val stops = CameraHardwareSpecs.clampShutterStops(CameraHardwareCapabilities(exposureMaxNs = 1_000_000_000L))
+        assertEquals(30_000_000_000L, stops.last())
     }
 
     @Test

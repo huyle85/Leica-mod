@@ -138,14 +138,15 @@ object CameraHardwareSpecs {
     }
 
     fun clampShutterStops(capabilities: CameraHardwareCapabilities): List<Long> {
+        val maxSelectableNs = maxOf(capabilities.exposureMaxNs, 30_000_000_000L)
         val filtered = CameraFormatters.standardShutterStopsNs.filter {
-            it in capabilities.exposureMinNs..capabilities.exposureMaxNs
+            it in capabilities.exposureMinNs..maxSelectableNs
         }
         return filtered.ifEmpty {
             listOf(
                 capabilities.exposureMinNs,
-                8_000_000L.coerceIn(capabilities.exposureMinNs, capabilities.exposureMaxNs),
-                capabilities.exposureMaxNs
+                8_000_000L.coerceIn(capabilities.exposureMinNs, maxSelectableNs),
+                30_000_000_000L
             ).distinct().sorted()
         }
     }

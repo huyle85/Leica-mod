@@ -149,7 +149,17 @@ class CameraViewModel : ViewModel() {
     }
 
     fun updateProShutter(shutterNs: Long?) {
-        _uiState.update { it.copy(proSettings = it.proSettings.copy(shutterNsOverride = shutterNs)) }
+        _uiState.update { state ->
+            val cappedHint = if (shutterNs != null && shutterNs > state.capabilities.exposureMaxNs) {
+                "Đã chọn ${CameraFormatters.formatShutter(shutterNs)} (HAL máy giới hạn ${CameraFormatters.formatShutter(state.capabilities.exposureMaxNs)})"
+            } else {
+                null
+            }
+            state.copy(
+                proSettings = state.proSettings.copy(shutterNsOverride = shutterNs),
+                statusBanner = cappedHint ?: state.statusBanner
+            )
+        }
     }
 
     fun updateProWb(kelvin: Int?) {

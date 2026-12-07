@@ -233,6 +233,10 @@ class LeicaCameraController(private val context: Context) {
                 .coerceIn(currentCapabilities.exposureMinNs, currentCapabilities.exposureMaxNs)
             builder.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
             builder.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, shutterNs)
+            builder.setCaptureRequestOption(
+                CaptureRequest.SENSOR_FRAME_DURATION,
+                shutterNs.coerceAtLeast(33_333_333L)
+            )
         } else {
             builder.setCaptureRequestOption(
                 CaptureRequest.CONTROL_AE_MODE,

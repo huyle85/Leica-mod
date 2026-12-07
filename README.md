@@ -25,7 +25,7 @@
   - Đọc `CameraCharacteristics` để phát hiện dải zoom/ống kính khả dụng, khẩu độ, dải ISO, dải tốc độ màn trập, khoảng bù sáng EV và khoảng lấy nét tối thiểu.
   - Đọc `TotalCaptureResult` theo thời gian thực để cập nhật tiêu cự quy đổi mm, khẩu độ, tốc độ, ISO lên HUD.
 - **Chế độ Pro (`ProControlsBar`):**
-  - Tinh chỉnh từng thông số độc lập qua thanh trượt đơn gọn: **EV**, **ISO**, **S** (tốc độ màn trập), **WB** (nhiệt độ màu Kelvin 2600K–7500K), **F** (lấy nét tay MF).
+  - Tinh chỉnh từng thông số độc lập qua thanh trượt đơn gọn: **EV**, **S** (tốc độ màn trập lên tới **30s**, tự thích ứng theo giới hạn HAL phần cứng), **ISO**, **WB** (nhiệt độ màu Kelvin 2600K–7500K), **F** (lấy nét tay MF).
   - Có nút **AUTO** cho từng thông số và nút **RST** để đặt lại nhanh toàn bộ chế độ Pro.
 
 ### 3. Hệ thống 3D LUT `.cube` & Tinh chỉnh đa tầng

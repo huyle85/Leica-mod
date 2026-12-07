@@ -1,7 +1,7 @@
 package com.leicamod.camera.ui.components
 
 import android.os.Build
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,10 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.leicamod.camera.R
 import com.leicamod.camera.data.model.CameraTelemetryPreview
 import com.leicamod.camera.data.model.LeicaFrameSettings
 import com.leicamod.camera.data.model.LeicaFrameStyle
@@ -79,9 +81,11 @@ fun LeicaSettingsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Canvas(modifier = Modifier.size(10.dp)) {
-                        drawCircle(color = UltraColors.LeicaRed)
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_leica_logo),
+                        contentDescription = "Leica Logo",
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
                         text = "Khung Ảnh Leica & Lưu Ảnh",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -358,11 +362,10 @@ private fun LeicaFrameMiniPreview(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(UltraColors.LeicaRed)
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_leica_logo),
+                        contentDescription = "Leica Logo",
+                        modifier = Modifier.size(20.dp)
                     )
                     Column(horizontalAlignment = Alignment.End) {
                         Text(

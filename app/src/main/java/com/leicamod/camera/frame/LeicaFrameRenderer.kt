@@ -2,10 +2,12 @@ package com.leicamod.camera.frame
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import com.leicamod.camera.R
@@ -79,16 +81,24 @@ object LeicaFrameRenderer {
 
         val boldTypeface = ResourcesCompat.getFont(context, R.font.inter_bold) ?: Typeface.DEFAULT_BOLD
         val mediumTypeface = ResourcesCompat.getFont(context, R.font.inter_medium) ?: Typeface.DEFAULT
+        val logoBitmap = runCatching {
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_leica_logo)
+        }.getOrNull()
 
-        return renderWithTypefaces(
-            source = source,
-            metadata = metadata,
-            settings = settings,
-            mode = mode,
-            colorState = colorState,
-            boldTypeface = boldTypeface,
-            mediumTypeface = mediumTypeface
-        )
+        return try {
+            renderWithTypefaces(
+                source = source,
+                metadata = metadata,
+                settings = settings,
+                mode = mode,
+                colorState = colorState,
+                boldTypeface = boldTypeface,
+                mediumTypeface = mediumTypeface,
+                logoBitmap = logoBitmap
+            )
+        } finally {
+            logoBitmap?.recycle()
+        }
     }
 
     fun renderWithTypefaces(
@@ -98,7 +108,8 @@ object LeicaFrameRenderer {
         mode: CameraMode,
         colorState: ColorAdjustmentState,
         boldTypeface: Typeface,
-        mediumTypeface: Typeface
+        mediumTypeface: Typeface,
+        logoBitmap: Bitmap? = null
     ): Bitmap {
         if (!settings.enabled) return source
 
@@ -186,7 +197,7 @@ object LeicaFrameRenderer {
         }
 
         // Ensure left block + badge + right block never overlap even on narrow 16:9 portrait crops
-        val redDotRadius = (spec.footerHeightPx * 0.145f).coerceAtLeast(8f)
+        val redDotRadius = (spec.footerHeightPx * 0.165f).coerceAtLeast(10f)
         val badgeWidth = redDotRadius * 2.8f + (spec.borderMarginPx * 0.9f)
         val availableTextWidth = (rightX - leftX - badgeWidth).coerceAtLeast(100f)
         val maxLeftW = maxOf(
@@ -248,23 +259,33 @@ object LeicaFrameRenderer {
         )
 
         val dotCenterX = dividerX - badgeGap * 0.85f - redDotRadius
-        val redDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(229, 57, 53)
-            style = Paint.Style.FILL
-        }
-        canvas.drawCircle(dotCenterX, footerCenterY, redDotRadius, redDotPaint)
+        if (logoBitmap != null) {
+            val logoDst = RectF(
+                dotCenterX - redDotRadius,
+                footerCenterY - redDotRadius,
+                dotCenterX + redDotRadius,
+                footerCenterY + redDotRadius
+            )
+            val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(logoBitmap, null, logoDst, logoPaint)
+        } else {
+            val redDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(229, 57, 53)
+                style = Paint.Style.FILL
+            }
+            canvas.drawCircle(dotCenterX, footerCenterY, redDotRadius, redDotPaint)
 
-        // Crisp subtle micro text inside Leica dot
-        val dotTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            typeface = boldTypeface
-            textSize = redDotRadius * 0.54f
-            textAlign = Paint.Align.CENTER
-            letterSpacing = 0.05f
+            val dotTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                typeface = boldTypeface
+                textSize = redDotRadius * 0.54f
+                textAlign = Paint.Align.CENTER
+                letterSpacing = 0.05f
+            }
+            val dotBounds = Rect()
+            dotTextPaint.getTextBounds("LEICA", 0, 5, dotBounds)
+            canvas.drawText("LEICA", dotCenterX, footerCenterY - dotBounds.exactCenterY(), dotTextPaint)
         }
-        val dotBounds = Rect()
-        dotTextPaint.getTextBounds("LEICA", 0, 5, dotBounds)
-        canvas.drawText("LEICA", dotCenterX, footerCenterY - dotBounds.exactCenterY(), dotTextPaint)
 
         return output
     }
