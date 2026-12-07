@@ -8,8 +8,11 @@ import com.leicamod.camera.data.model.CameraHardwareCapabilities
 import com.leicamod.camera.data.model.CameraMode
 import com.leicamod.camera.data.model.CameraTelemetryPreview
 import com.leicamod.camera.data.model.CameraUiState
+import com.leicamod.camera.data.model.ColorAdjustmentState
+import com.leicamod.camera.data.model.ColorTuneParam
 import com.leicamod.camera.data.model.FocalLensOption
 import com.leicamod.camera.data.model.LiveCameraSessionData
+import com.leicamod.camera.data.model.LutPreset
 import com.leicamod.camera.data.model.ProParamType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -147,6 +150,60 @@ class CameraViewModel : ViewModel() {
                     focusNormalized = null
                 )
             )
+        }
+    }
+
+    fun selectLutPreset(preset: LutPreset) {
+        _uiState.update { state ->
+            state.copy(
+                colorAdjustment = state.colorAdjustment.copy(
+                    lutId = preset.id,
+                    lutName = preset.name
+                )
+            )
+        }
+    }
+
+    fun toggleLutFineTunePanel() {
+        _uiState.update { state ->
+            state.copy(
+                colorAdjustment = state.colorAdjustment.copy(
+                    showFineTunePanel = !state.colorAdjustment.showFineTunePanel
+                )
+            )
+        }
+    }
+
+    fun selectLutTuneParam(param: ColorTuneParam) {
+        _uiState.update { state ->
+            state.copy(
+                colorAdjustment = state.colorAdjustment.copy(
+                    activeTuneParam = param,
+                    showFineTunePanel = true
+                )
+            )
+        }
+    }
+
+    fun updateLutTuneValue(param: ColorTuneParam, value: Float) {
+        _uiState.update { state ->
+            val current = state.colorAdjustment
+            val updated = when (param) {
+                ColorTuneParam.INTENSITY -> current.copy(lutIntensity = value.coerceIn(0f, 1f))
+                ColorTuneParam.EXPOSURE -> current.copy(exposure = value.coerceIn(-1f, 1f))
+                ColorTuneParam.CONTRAST -> current.copy(contrast = value.coerceIn(-1f, 1f))
+                ColorTuneParam.HIGHLIGHTS -> current.copy(highlights = value.coerceIn(-1f, 1f))
+                ColorTuneParam.SHADOWS -> current.copy(shadows = value.coerceIn(-1f, 1f))
+                ColorTuneParam.WARMTH -> current.copy(warmth = value.coerceIn(-1f, 1f))
+                ColorTuneParam.SATURATION -> current.copy(saturation = value.coerceIn(-1f, 1f))
+            }
+            state.copy(colorAdjustment = updated)
+        }
+    }
+
+    fun resetLutFineTune() {
+        _uiState.update { state ->
+            state.copy(colorAdjustment = state.colorAdjustment.resetFineTune())
         }
     }
 

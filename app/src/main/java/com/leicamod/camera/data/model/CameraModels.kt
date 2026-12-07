@@ -76,6 +76,7 @@ data class CameraUiState(
     val capabilities: CameraHardwareCapabilities = CameraHardwareCapabilities(),
     val liveSession: LiveCameraSessionData = LiveCameraSessionData(),
     val proSettings: ProCameraSettings = ProCameraSettings(),
+    val colorAdjustment: ColorAdjustmentState = ColorAdjustmentState(),
     val leicaFrameSettings: LeicaFrameSettings = LeicaFrameSettings(),
     val telemetryPreview: CameraTelemetryPreview = CameraTelemetryPreview(),
     val lastSavedPhotoUri: Uri? = null,

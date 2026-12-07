@@ -7,7 +7,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,8 +52,12 @@ import com.leicamod.camera.camera.LeicaCameraController
 import com.leicamod.camera.camera.MediaStoreSaver
 import com.leicamod.camera.camera.rememberOrientationMonitor
 import com.leicamod.camera.data.model.CameraMode
+import com.leicamod.camera.data.model.ColorAdjustmentState
 import com.leicamod.camera.data.model.ProCameraSettings
+import com.leicamod.camera.lut.BitmapLutProcessor
+import com.leicamod.camera.lut.GlLutCameraView
 import com.leicamod.camera.ui.components.BottomShutterDeck
+import com.leicamod.camera.ui.components.LutControlsBar
 import com.leicamod.camera.ui.components.ModeSelectorBar
 import com.leicamod.camera.ui.components.PhotoPreviewDialog
 import com.leicamod.camera.ui.components.ProControlsBar
@@ -95,16 +100,29 @@ fun CameraScreen(
     }
 
     val cameraController = remember { LeicaCameraController(context) }
-    val previewView = remember {
-        PreviewView(context).apply {
-            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-            scaleType = PreviewView.ScaleType.FILL_CENTER
-        }
+    val glCameraView = remember { GlLutCameraView(context) }
+
+    val effectiveColorState = remember(state.mode, state.colorAdjustment) {
+        if (state.mode == CameraMode.LUT) state.colorAdjustment else ColorAdjustmentState()
     }
 
-    DisposableEffect(Unit) {
+    LaunchedEffect(effectiveColorState) {
+        glCameraView.updateColorState(effectiveColorState)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> glCameraView.onResume()
+                Lifecycle.Event.ON_PAUSE -> glCameraView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             cameraController.release()
+            glCameraView.releaseResources()
         }
     }
 
@@ -128,7 +146,7 @@ fun CameraScreen(
         if (!hasCameraPermission) return@LaunchedEffect
         cameraController.bindCamera(
             lifecycleOwner = lifecycleOwner,
-            surfaceProvider = previewView.surfaceProvider,
+            surfaceProvider = glCameraView.surfaceProvider,
             isFrontCamera = state.isFrontCamera,
             aspectRatio = state.aspectRatio,
             flashMode = state.flashMode,
@@ -195,13 +213,13 @@ fun CameraScreen(
             ) {
                 if (hasCameraPermission) {
                     AndroidView(
-                        factory = { previewView },
+                        factory = { glCameraView },
                         modifier = Modifier
                             .fillMaxSize()
                             .pointerInput(Unit) {
                                 detectTapGestures { offset ->
                                     focusTapOffset = offset
-                                    cameraController.tapToFocus(previewView, offset.x, offset.y)
+                                    cameraController.tapToFocus(glCameraView, offset.x, offset.y)
                                 }
                             }
                     )
@@ -249,35 +267,34 @@ fun CameraScreen(
             }
         }
 
-        if (state.mode == CameraMode.PRO) {
-            ProControlsBar(
-                proSettings = state.proSettings,
-                capabilities = state.capabilities,
-                liveIso = state.liveSession.iso,
-                liveShutterNs = state.liveSession.shutterNs,
-                onSelectParam = viewModel::selectProParam,
-                onUpdateEv = viewModel::updateProEv,
-                onUpdateIso = viewModel::updateProIso,
-                onUpdateShutter = viewModel::updateProShutter,
-                onUpdateWb = viewModel::updateProWb,
-                onUpdateFocus = viewModel::updateProFocus,
-                onResetParam = viewModel::resetProParam,
-                onResetAll = viewModel::resetAllProParams
-            )
-        } else if (state.mode == CameraMode.LUT) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(UltraColors.DeepObsidian)
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "LUT: Original (85%) · Đang chuẩn bị bộ xử lý màu",
-                    style = MaterialTheme.typography.labelSmall.withTabularNumbers(),
-                    color = UltraColors.LeicaAmber
+        when (state.mode) {
+            CameraMode.PRO -> {
+                ProControlsBar(
+                    proSettings = state.proSettings,
+                    capabilities = state.capabilities,
+                    liveIso = state.liveSession.iso,
+                    liveShutterNs = state.liveSession.shutterNs,
+                    onSelectParam = viewModel::selectProParam,
+                    onUpdateEv = viewModel::updateProEv,
+                    onUpdateIso = viewModel::updateProIso,
+                    onUpdateShutter = viewModel::updateProShutter,
+                    onUpdateWb = viewModel::updateProWb,
+                    onUpdateFocus = viewModel::updateProFocus,
+                    onResetParam = viewModel::resetProParam,
+                    onResetAll = viewModel::resetAllProParams
                 )
             }
+            CameraMode.LUT -> {
+                LutControlsBar(
+                    colorState = state.colorAdjustment,
+                    onSelectLut = viewModel::selectLutPreset,
+                    onToggleFineTune = viewModel::toggleLutFineTunePanel,
+                    onSelectTuneParam = viewModel::selectLutTuneParam,
+                    onUpdateTuneValue = viewModel::updateLutTuneValue,
+                    onResetFineTune = viewModel::resetLutFineTune
+                )
+            }
+            CameraMode.PHOTO -> Unit
         }
 
         Column(
@@ -309,12 +326,20 @@ fun CameraScreen(
                             isFrontCamera = state.isFrontCamera,
                             proSettings = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()
                         ).onSuccess { payload ->
+                            val gradedBitmap = BitmapLutProcessor.apply(
+                                context = context,
+                                source = payload.bitmap,
+                                state = effectiveColorState
+                            )
+                            if (gradedBitmap !== payload.bitmap) {
+                                payload.bitmap.recycle()
+                            }
                             val saved = MediaStoreSaver.saveBitmapToGallery(
                                 context = context,
-                                bitmap = payload.bitmap,
+                                bitmap = gradedBitmap,
                                 sourceExifPath = payload.tempExifFile.absolutePath
                             )
-                            payload.bitmap.recycle()
+                            gradedBitmap.recycle()
                             payload.tempExifFile.delete()
                             saved.onSuccess { res ->
                                 viewModel.onPhotoSaved(res.uri, "Đã lưu ảnh: ${res.displayName}")
@@ -367,7 +392,7 @@ private fun CameraPermissionPrompt(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "LeicaMod cần quyền máy ảnh để hiển thị khung ngắm trực tiếp, điều chỉnh Pro và chụp ảnh.",
+            text = "LeicaMod cần quyền máy ảnh để hiển thị khung ngắm trực tiếp, điều chỉnh Pro và áp bộ lọc LUT.",
             style = MaterialTheme.typography.bodyMedium,
             color = UltraColors.TextSecondary,
             textAlign = TextAlign.Center

@@ -11,6 +11,7 @@ import android.hardware.camera2.TotalCaptureResult
 import android.hardware.camera2.params.RggbChannelVector
 import android.util.Rational
 import android.view.Surface
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2Interop
@@ -19,14 +20,15 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.DisplayOrientedMeteringPointFactory
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.LifecycleOwner
@@ -193,9 +195,16 @@ class LeicaCameraController(private val context: Context) {
         }
     }
 
-    fun tapToFocus(previewView: PreviewView, x: Float, y: Float) {
+    fun tapToFocus(view: View, x: Float, y: Float) {
         val camera = boundCamera ?: return
-        val factory = previewView.meteringPointFactory
+        val w = view.width.coerceAtLeast(1).toFloat()
+        val h = view.height.coerceAtLeast(1).toFloat()
+        val display = view.display
+        val factory = if (display != null) {
+            DisplayOrientedMeteringPointFactory(display, camera.cameraInfo, w, h)
+        } else {
+            SurfaceOrientedMeteringPointFactory(w, h)
+        }
         val point = factory.createPoint(x, y)
         val action = FocusMeteringAction.Builder(
             point,
