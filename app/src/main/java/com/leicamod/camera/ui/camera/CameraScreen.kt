@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.leicamod.camera.camera.LeicaCameraController
 import com.leicamod.camera.camera.MediaStoreSaver
+import com.leicamod.camera.camera.ShutterFeedbackPlayer
 import com.leicamod.camera.camera.rememberOrientationMonitor
 import com.leicamod.camera.data.model.CameraMode
 import com.leicamod.camera.data.model.ColorAdjustmentState
@@ -85,10 +89,13 @@ fun CameraScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val hostView = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val orientation = rememberOrientationMonitor()
     val preferences = remember { LeicaPreferences(context) }
+    val shutterFeedback = remember { ShutterFeedbackPlayer(context) }
+    var shutterFlashTick by remember { mutableIntStateOf(0) }
 
     var hasCameraPermission by remember {
         mutableStateOf(hasCameraPermissionGranted(context))
@@ -145,6 +152,7 @@ fun CameraScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
             cameraController.release()
             glCameraView.releaseResources()
+            shutterFeedback.release()
         }
     }
 
@@ -238,6 +246,7 @@ fun CameraScreen(
                 telemetry = state.telemetryPreview,
                 rollDegrees = orientation.rollDegrees,
                 focusTapOffset = focusTapOffset,
+                shutterFlashTick = shutterFlashTick,
                 modifier = Modifier.fillMaxSize()
             ) {
                 if (hasCameraPermission) {
@@ -371,6 +380,9 @@ fun CameraScreen(
                         return@BottomShutterDeck
                     }
                     if (state.isCapturing) return@BottomShutterDeck
+                    hostView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    shutterFeedback.playShutterSound()
+                    shutterFlashTick += 1
                     viewModel.setCapturing(true)
                     val activePro = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()
                     val frameSettings = state.leicaFrameSettings

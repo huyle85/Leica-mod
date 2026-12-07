@@ -2,7 +2,9 @@ package com.leicamod.camera.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -22,7 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,7 @@ fun ViewfinderFrame(
     telemetry: CameraTelemetryPreview,
     rollDegrees: Float = 0f,
     focusTapOffset: Offset? = null,
+    shutterFlashTick: Int = 0,
     modifier: Modifier = Modifier,
     previewContent: @Composable BoxScope.() -> Unit = { ViewfinderPlaceholderContent() }
 ) {
@@ -57,6 +62,14 @@ fun ViewfinderFrame(
         AspectRatioMode.RATIO_4_3 -> Modifier.fillMaxWidth().aspectRatio(3f / 4f)
         AspectRatioMode.RATIO_16_9 -> Modifier.fillMaxWidth().aspectRatio(9f / 16f)
         AspectRatioMode.FULL -> Modifier.fillMaxSize()
+    }
+
+    val shutterAlpha = remember { Animatable(0f) }
+    LaunchedEffect(shutterFlashTick) {
+        if (shutterFlashTick > 0) {
+            shutterAlpha.snapTo(0.88f)
+            shutterAlpha.animateTo(0f, animationSpec = tween(durationMillis = 150))
+        }
     }
 
     Box(
@@ -70,6 +83,15 @@ fun ViewfinderFrame(
                 .background(UltraColors.DeepObsidian)
         ) {
             previewContent()
+
+            if (shutterAlpha.value > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = shutterAlpha.value))
+                        .border(1.5.dp, Color.White.copy(alpha = shutterAlpha.value * 0.65f))
+                )
+            }
 
             if (showGridAndLevel) {
                 RuleOfThirdsAndLevelOverlay(
