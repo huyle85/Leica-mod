@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
+import com.leicamod.camera.exif.CapturedExifMetadata
+import com.leicamod.camera.exif.ExifMetadataExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,6 +35,7 @@ object MediaStoreSaver {
         bitmap: Bitmap,
         filePrefix: String = "LEICA",
         sourceExifPath: String? = null,
+        enrichedMetadata: CapturedExifMetadata? = null,
         quality: Int = 96
     ): Result<SavedMediaResult> = withContext(Dispatchers.IO) {
         runCatching {
@@ -48,6 +51,9 @@ object MediaStoreSaver {
 
             if (sourceExifPath != null) {
                 copySafeExifTags(sourceExifPath, tempOut.absolutePath)
+            }
+            if (enrichedMetadata != null) {
+                ExifMetadataExtractor.writeEnrichedExifAttributes(tempOut.absolutePath, enrichedMetadata)
             }
 
             val savedUri = writeJpegFileToMediaStore(

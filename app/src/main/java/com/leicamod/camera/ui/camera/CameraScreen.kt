@@ -54,9 +54,13 @@ import com.leicamod.camera.camera.rememberOrientationMonitor
 import com.leicamod.camera.data.model.CameraMode
 import com.leicamod.camera.data.model.ColorAdjustmentState
 import com.leicamod.camera.data.model.ProCameraSettings
+import com.leicamod.camera.data.repository.LeicaPreferences
+import com.leicamod.camera.exif.ExifMetadataExtractor
+import com.leicamod.camera.frame.LeicaFrameRenderer
 import com.leicamod.camera.lut.BitmapLutProcessor
 import com.leicamod.camera.lut.GlLutCameraView
 import com.leicamod.camera.ui.components.BottomShutterDeck
+import com.leicamod.camera.ui.components.LeicaSettingsSheet
 import com.leicamod.camera.ui.components.LutControlsBar
 import com.leicamod.camera.ui.components.ModeSelectorBar
 import com.leicamod.camera.ui.components.PhotoPreviewDialog
@@ -66,8 +70,10 @@ import com.leicamod.camera.ui.components.ViewfinderFrame
 import com.leicamod.camera.ui.components.ZoomLensSelector
 import com.leicamod.camera.ui.theme.UltraColors
 import com.leicamod.camera.ui.theme.withTabularNumbers
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CameraScreen(
@@ -78,6 +84,7 @@ fun CameraScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val orientation = rememberOrientationMonitor()
+    val preferences = remember { LeicaPreferences(context) }
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -93,6 +100,7 @@ fun CameraScreen(
     }
 
     LaunchedEffect(Unit) {
+        viewModel.updateLeicaFrameSettings(preferences.loadFrameSettings())
         if (!hasCameraPermission) {
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
@@ -137,7 +145,7 @@ fun CameraScreen(
 
     LaunchedEffect(state.statusBanner) {
         if (state.statusBanner != null) {
-            delay(2000)
+            delay(2200)
             viewModel.dismissBanner()
         }
     }
@@ -193,8 +201,15 @@ fun CameraScreen(
             onCycleAspectRatio = viewModel::cycleAspectRatio,
             onCycleFlash = viewModel::cycleFlashMode,
             onToggleGrid = viewModel::toggleGridAndLevel,
-            onToggleLeicaFrame = viewModel::toggleLeicaFrame,
-            onOpenSettings = { viewModel.showTransientMessage("Cài đặt khung Leica sẵn sàng ở bước hoàn thiện") }
+            onToggleLeicaFrame = {
+                val updated = state.leicaFrameSettings.copy(enabled = !state.leicaFrameSettings.enabled)
+                preferences.saveFrameSettings(updated)
+                viewModel.updateLeicaFrameSettings(updated)
+                viewModel.showTransientMessage(
+                    if (updated.enabled) "Khung ảnh Leica: Bật" else "Khung ảnh Leica: Tắt"
+                )
+            },
+            onOpenSettings = { viewModel.toggleSettings(true) }
         )
 
         Box(
@@ -320,12 +335,25 @@ fun CameraScreen(
                     }
                     if (state.isCapturing) return@BottomShutterDeck
                     viewModel.setCapturing(true)
+                    val activePro = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()
+                    val frameSettings = state.leicaFrameSettings
+                    val activeMode = state.mode
+
                     scope.launch {
                         cameraController.capturePhoto(
                             aspectRatio = state.aspectRatio,
                             isFrontCamera = state.isFrontCamera,
-                            proSettings = if (state.mode == CameraMode.PRO) state.proSettings else ProCameraSettings()
+                            proSettings = activePro
                         ).onSuccess { payload ->
+                            val exifMeta = withContext(Dispatchers.IO) {
+                                ExifMetadataExtractor.extract(
+                                    exifFilePath = payload.tempExifFile.absolutePath,
+                                    session = payload.sessionData,
+                                    capabilities = state.capabilities,
+                                    proSettings = activePro
+                                )
+                            }
+
                             val gradedBitmap = BitmapLutProcessor.apply(
                                 context = context,
                                 source = payload.bitmap,
@@ -334,15 +362,53 @@ fun CameraScreen(
                             if (gradedBitmap !== payload.bitmap) {
                                 payload.bitmap.recycle()
                             }
+
+                            if (frameSettings.enabled && frameSettings.saveOriginalCopy) {
+                                MediaStoreSaver.saveBitmapToGallery(
+                                    context = context,
+                                    bitmap = gradedBitmap,
+                                    filePrefix = "LEICA_CLEAN",
+                                    sourceExifPath = payload.tempExifFile.absolutePath,
+                                    enrichedMetadata = exifMeta
+                                )
+                            }
+
+                            val finalBitmap = if (frameSettings.enabled) {
+                                withContext(Dispatchers.Default) {
+                                    LeicaFrameRenderer.render(
+                                        context = context,
+                                        source = gradedBitmap,
+                                        metadata = exifMeta,
+                                        settings = frameSettings,
+                                        mode = activeMode,
+                                        colorState = effectiveColorState
+                                    )
+                                }
+                            } else {
+                                gradedBitmap
+                            }
+
                             val saved = MediaStoreSaver.saveBitmapToGallery(
                                 context = context,
-                                bitmap = gradedBitmap,
-                                sourceExifPath = payload.tempExifFile.absolutePath
+                                bitmap = finalBitmap,
+                                filePrefix = if (frameSettings.enabled) "LEICA" else "IMG",
+                                sourceExifPath = payload.tempExifFile.absolutePath,
+                                enrichedMetadata = exifMeta
                             )
+
+                            if (finalBitmap !== gradedBitmap) {
+                                finalBitmap.recycle()
+                            }
                             gradedBitmap.recycle()
                             payload.tempExifFile.delete()
+
                             saved.onSuccess { res ->
-                                viewModel.onPhotoSaved(res.uri, "Đã lưu ảnh: ${res.displayName}")
+                                val statusMsg = if (frameSettings.enabled) {
+                                    "Đã lưu ảnh khung Leica (${exifMeta.focalDisplay} · ${exifMeta.shutterDisplay})"
+                                } else {
+                                    "Đã lưu ảnh: ${res.displayName}"
+                                }
+                                viewModel.onPhotoSaved(res.uri, statusMsg)
                             }.onFailure { err ->
                                 viewModel.showTransientMessage("Lỗi lưu ảnh: ${err.localizedMessage}")
                             }
@@ -362,6 +428,19 @@ fun CameraScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
+    }
+
+    if (state.isSettingsOpen) {
+        LeicaSettingsSheet(
+            settings = state.leicaFrameSettings,
+            telemetry = state.telemetryPreview,
+            activeLutName = if (state.mode == CameraMode.LUT) state.colorAdjustment.lutName else "LEICA AUTHENTIC",
+            onUpdateSettings = { updated ->
+                preferences.saveFrameSettings(updated)
+                viewModel.updateLeicaFrameSettings(updated)
+            },
+            onDismiss = { viewModel.toggleSettings(false) }
+        )
     }
 
     if (state.isGalleryPreviewOpen && state.lastSavedPhotoUri != null) {
@@ -392,7 +471,7 @@ private fun CameraPermissionPrompt(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "LeicaMod cần quyền máy ảnh để hiển thị khung ngắm trực tiếp, điều chỉnh Pro và áp bộ lọc LUT.",
+            text = "LeicaMod cần quyền máy ảnh để hiển thị khung ngắm trực tiếp, điều chỉnh Pro và gắn khung Leica EXIF.",
             style = MaterialTheme.typography.bodyMedium,
             color = UltraColors.TextSecondary,
             textAlign = TextAlign.Center

@@ -11,6 +11,7 @@ import com.leicamod.camera.data.model.CameraUiState
 import com.leicamod.camera.data.model.ColorAdjustmentState
 import com.leicamod.camera.data.model.ColorTuneParam
 import com.leicamod.camera.data.model.FocalLensOption
+import com.leicamod.camera.data.model.LeicaFrameSettings
 import com.leicamod.camera.data.model.LiveCameraSessionData
 import com.leicamod.camera.data.model.LutPreset
 import com.leicamod.camera.data.model.ProParamType
@@ -239,6 +240,10 @@ class CameraViewModel : ViewModel() {
                 statusBanner = if (nextEnabled) "Khung ảnh Leica: Bật" else "Khung ảnh Leica: Tắt"
             )
         }
+    }
+
+    fun updateLeicaFrameSettings(settings: LeicaFrameSettings) {
+        _uiState.update { it.copy(leicaFrameSettings = settings) }
     }
 
     fun toggleSettings(open: Boolean) {
