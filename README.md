@@ -101,7 +101,9 @@ Leica-mod/
 ## Tải nhanh & Cài đặt File APK
 
 ### Tải trực tiếp từ GitHub
-- **File APK cài đặt sẵn (Release, ~3.51 MB):** [apk/LeicaMod-v1.0.0-release.apk](apk/LeicaMod-v1.0.0-release.apk)
+- **GitHub Releases (`v1.0.0`):** https://github.com/huyle85/Leica-mod/releases/tag/v1.0.0
+- **Tải thẳng APK cài đặt (`LeicaMod-v1.0.0-release.apk`):** https://github.com/huyle85/Leica-mod/releases/download/v1.0.0/LeicaMod-v1.0.0-release.apk
+- **Bản trong nhánh `main`:** [apk/LeicaMod-v1.0.0-release.apk](apk/LeicaMod-v1.0.0-release.apk)
 
 ### 1. Build APK thủ công bằng Gradle Wrapper
 
