@@ -73,4 +73,16 @@ class LutEngineTest {
         assertTrue(g > 0.2f)
         assertTrue(b > 0.2f)
     }
+
+    @Test
+    fun lutCatalogContainsFullSeasonalAndLeicaPresets() {
+        assertEquals(12, LutCatalog.presets.size)
+        val ids = LutCatalog.presets.map { it.id }.toSet()
+        assertTrue("spring_bloom" in ids)
+        assertTrue("summer_sun" in ids)
+        assertTrue("autumn_gold" in ids)
+        assertTrue("winter_chill" in ids)
+        assertTrue("leica_authentic" in ids)
+        assertTrue("cyber_teal" in ids)
+    }
 }

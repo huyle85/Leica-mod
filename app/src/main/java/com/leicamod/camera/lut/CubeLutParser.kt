@@ -8,6 +8,7 @@ import com.leicamod.camera.data.model.LutCatalog
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.pow
@@ -33,14 +34,21 @@ data class CubeLut3D(
 
 object CubeLutParser {
 
+    private val lutCache = ConcurrentHashMap<String, CubeLut3D>()
+
     fun loadFromAssets(context: Context, lutId: String): CubeLut3D? {
+        lutCache[lutId]?.let { return it }
         val preset = LutCatalog.findById(lutId)
         val path = preset.assetPath ?: return null
-        return runCatching {
+        val parsed = runCatching {
             context.assets.open(path).use { stream ->
                 parse(stream, fallbackTitle = preset.name)
             }
         }.getOrNull()
+        if (parsed != null) {
+            lutCache[lutId] = parsed
+        }
+        return parsed
     }
 
     fun parse(inputStream: InputStream, fallbackTitle: String = "Custom"): CubeLut3D {

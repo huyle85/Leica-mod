@@ -29,13 +29,12 @@
   - Có nút **AUTO** cho từng thông số và nút **RST** để đặt lại nhanh toàn bộ chế độ Pro.
 
 ### 3. Hệ thống 3D LUT `.cube` & Tinh chỉnh đa tầng
-- **5 preset `.cube` (17×17×17) tích hợp trong `app/src/main/assets/luts/`:**
+- **11 preset `.cube` (17×17×17) đậm chất màu trong `app/src/main/assets/luts/`:**
   - `Original` (giữ nguyên bản)
-  - `Natural Clean` (`natural_clean.cube`)
-  - `Warm Dusk` (`warm_dusk.cube`)
-  - `Film Mute` (`film_mute.cube`)
-  - `Mono Soft` (`mono_soft.cube`)
-  - `Leica Vivid` (`leica_vivid.cube`)
+  - **Bộ Leica:** `Leica Authentic` (`leica_authentic.cube`), `Leica Vivid` (`leica_vivid.cube`)
+  - **Bộ 4 mùa:** `Xuân · Spring` (`spring_bloom.cube`), `Hè · Summer` (`summer_sun.cube`), `Thu · Autumn` (`autumn_gold.cube`), `Đông · Winter` (`winter_chill.cube`)
+  - **Phim & Điện ảnh:** `Hoàng hôn` (`warm_dusk.cube`), `Cyber Teal` (`cyber_teal.cube`), `Film Classic` (`film_classic.cube`)
+  - **Đen trắng:** `Noir B&W` (`noir_contrast.cube`), `Mono Soft` (`mono_soft.cube`)
 - **Pipeline đồng nhất Preview ↔ Xuất ảnh:**
   - `GlLutCameraView` chạy OpenGL ES 2.0 `samplerExternalOES` + 2D LUT atlas (`289×17`) theo thời gian thực trên khung ngắm.
   - `BitmapLutProcessor` dùng chung công thức shader GLSL qua EGL PBuffer (`GL_TEXTURE_2D`) để áp màu lên ảnh chụp độ phân giải đầy đủ (tự động fallback sang `ColorGradeMath.processBitmapCpu` nếu vượt giới hạn texture của GPU).
@@ -63,7 +62,7 @@
 ```text
 Leica-mod/
 ├── app/src/main/
-│   ├── assets/luts/                      # 5 file 3D LUT chuẩn Adobe .cube (17x17x17)
+│   ├── assets/luts/                      # 11 file 3D LUT chuẩn Adobe .cube (17x17x17)
 │   ├── res/font/                         # Font Inter (Regular, Medium, SemiBold, Bold)
 │   └── java/com/leicamod/camera/
 │       ├── MainActivity.kt

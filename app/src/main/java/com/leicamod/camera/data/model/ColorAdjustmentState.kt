@@ -27,11 +27,17 @@ object LutCatalog {
 
     val presets: List<LutPreset> = listOf(
         ORIGINAL,
-        LutPreset("natural_clean", "Natural Clean", "luts/natural_clean.cube", 0xFF7FA692),
-        LutPreset("warm_dusk", "Warm Dusk", "luts/warm_dusk.cube", 0xFFD99252),
-        LutPreset("film_mute", "Film Mute", "luts/film_mute.cube", 0xFF9C8E7A),
-        LutPreset("mono_soft", "Mono Soft", "luts/mono_soft.cube", 0xFF64646A),
-        LutPreset("leica_vivid", "Leica Vivid", "luts/leica_vivid.cube", 0xFFD94B43)
+        LutPreset("leica_authentic", "Leica Authentic", "luts/leica_authentic.cube", 0xFFB83A35),
+        LutPreset("leica_vivid", "Leica Vivid", "luts/leica_vivid.cube", 0xFFE53935),
+        LutPreset("spring_bloom", "Xuân · Spring", "luts/spring_bloom.cube", 0xFF66BB8A),
+        LutPreset("summer_sun", "Hè · Summer", "luts/summer_sun.cube", 0xFFF2B63D),
+        LutPreset("autumn_gold", "Thu · Autumn", "luts/autumn_gold.cube", 0xFFD96B27),
+        LutPreset("winter_chill", "Đông · Winter", "luts/winter_chill.cube", 0xFF5D93C4),
+        LutPreset("warm_dusk", "Hoàng hôn", "luts/warm_dusk.cube", 0xFFE08543),
+        LutPreset("cyber_teal", "Cyber Teal", "luts/cyber_teal.cube", 0xFF2FA4A9),
+        LutPreset("film_classic", "Film Classic", "luts/film_classic.cube", 0xFFA68B6B),
+        LutPreset("noir_contrast", "Noir B&W", "luts/noir_contrast.cube", 0xFF2B2B30),
+        LutPreset("mono_soft", "Mono Soft", "luts/mono_soft.cube", 0xFF707078)
     )
 
     fun findById(id: String): LutPreset = presets.firstOrNull { it.id == id } ?: ORIGINAL
