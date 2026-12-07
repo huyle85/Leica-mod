@@ -79,6 +79,7 @@ Leica-mod/
 │           ├── components/               # TopControlBar, ViewfinderFrame, ProControlsBar, LutControlsBar, LeicaSettingsSheet...
 │           └── theme/                    # Color, Type (tnum), Theme
 ├── app/src/test/java/com/leicamod/camera/ # Unit tests (UI state, formatters, LUT, EXIF & frame)
+├── apk/LeicaMod-v1.0.0-release.apk       # File APK cài đặt sẵn (Release, đã ký v2)
 ├── LICENSES/Inter-OFL.txt                # Giấy phép SIL OFL 1.1 của font Inter
 ├── app/build.gradle.kts                  # Cấu hình build APK debug & release + R8 + signing
 └── README.md
@@ -94,12 +95,16 @@ Leica-mod/
 | 2 | `feat(camera): integrate live viewfinder, photo capture, lens switch, and Pro controls` | Tích hợp CameraX + Camera2Interop, preview trực tiếp, lưu MediaStore, chuyển ống kính, thanh Pro EV/ISO/S/WB/MF |
 | 3 | `feat(lut): add custom LUT presets, LUT strength slider, and fine-tune color adjustments` | Bộ đọc `.cube`, OpenGL ES shader đồng nhất preview/export, 6 preset LUT + thanh tinh chỉnh đa tầng + Reset |
 | 4 | `feat(leica-frame): render Leica frame with EXIF specs, save options, and APK build config` | Đọc EXIF + session, render khung Leica Trắng/Đen, Cài đặt lưu ảnh gốc, cấu hình build APK & README |
+| 5 | `chore(apk): publish signed release APK in apk/ and update README` | Đính kèm file cài đặt sẵn [apk/LeicaMod-v1.0.0-release.apk](apk/LeicaMod-v1.0.0-release.apk) trên repository để tải trực tiếp |
 
 ---
 
-## Hướng dẫn Build & Cài đặt File APK
+## Tải nhanh & Cài đặt File APK
 
-### 1. Build APK bằng Gradle Wrapper
+### Tải trực tiếp từ GitHub
+- **File APK cài đặt sẵn (Release, ~3.51 MB):** [apk/LeicaMod-v1.0.0-release.apk](apk/LeicaMod-v1.0.0-release.apk)
+
+### 1. Build APK thủ công bằng Gradle Wrapper
 
 Yêu cầu: **JDK 17** và **Android SDK (API 36)** đã cấu hình trong `local.properties` (`sdk.dir=...`).
 
@@ -145,21 +150,22 @@ Mặc định, nếu chưa có file `keystore.properties`, Gradle sẽ ký bản
 
 - **Cách 1 — Cài qua ADB (từ máy tính):**
   ```powershell
-  adb install -r app\build\outputs\apk\release\LeicaMod-v1.0.0-release.apk
+  adb install -r apk\LeicaMod-v1.0.0-release.apk
   ```
-  *(Hoặc thay bằng đường dẫn `LeicaMod-v1.0.0-debug.apk` nếu cài bản debug.)*
+  *(Hoặc dùng file build cục bộ `app\build\outputs\apk\release\LeicaMod-v1.0.0-release.apk` / `LeicaMod-v1.0.0-debug.apk`.)*
 
 - **Cách 2 — Cài trực tiếp trên điện thoại:**
-  1. Copy file `LeicaMod-v1.0.0-release.apk` vào bộ nhớ điện thoại.
+  1. Tải trực tiếp file [apk/LeicaMod-v1.0.0-release.apk](apk/LeicaMod-v1.0.0-release.apk) trên GitHub về điện thoại Android.
   2. Mở trình quản lý tệp trên Android, chạm vào file `.apk` và cho phép **Cài đặt ứng dụng không xác định** khi được hỏi.
   3. Mở **LeicaMod**, cấp quyền **Camera** và chụp thử ở 3 chế độ (`Chụp thường`, `Pro`, `LUT`) rồi kiểm tra ảnh đã gắn khung Leica trong `Pictures/LeicaMod/`.
 
 ### 4. Thông tin bản APK đã kiểm thử đóng gói gần nhất
 
-| Phiên bản | Đường dẫn đầu ra | Dung lượng | Trạng thái chữ ký |
+| Phiên bản | Đường dẫn | Dung lượng | Trạng thái chữ ký |
 |---|---|---|---|
-| Release (`minifyEnabled = true`) | `app/build/outputs/apk/release/LeicaMod-v1.0.0-release.apk` | ~3.51 MB | Đã ký APK Signature Scheme v2 |
-| Debug | `app/build/outputs/apk/debug/LeicaMod-v1.0.0-debug.apk` | ~14.32 MB | Đã ký APK Signature Scheme v2 |
+| Release sẵn trên Git (`minifyEnabled = true`) | `apk/LeicaMod-v1.0.0-release.apk` | ~3.51 MB | Đã ký APK Signature Scheme v2 |
+| Release build cục bộ | `app/build/outputs/apk/release/LeicaMod-v1.0.0-release.apk` | ~3.51 MB | Đã ký APK Signature Scheme v2 |
+| Debug build cục bộ | `app/build/outputs/apk/debug/LeicaMod-v1.0.0-debug.apk` | ~14.32 MB | Đã ký APK Signature Scheme v2 |
 
 ---
 
